@@ -1,0 +1,3508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fun Factory - Jeopardy Trivia: Hidden Meanings & Secret Origins</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@600;700&family=Montserrat:ital,wght@0,600;0,700;0,900;1,700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --card-blue: #060ce9;
+    --card-dark: #020566;
+    --gold: #ffcc00;
+    --white: #ffffff;
+    --yt-red: #ff0033;
+    --text-zoom: 1;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body, html { width: 100%; height: 100%; overflow: hidden; background: #0d0221; font-family: 'Oswald', sans-serif; color: var(--white); }
+  body.hide-ui { cursor: none; }
+  #cosmic-bg {
+    position: fixed; inset: 0; z-index: 0; overflow: hidden;
+    background:
+      radial-gradient(ellipse at 50% 42%, rgba(212, 56, 224, 0.58) 0%, rgba(112, 22, 168, 0.82) 38%, rgba(22, 10, 88, 0.98) 100%);
+  }
+  .cosmic-spotlight {
+    position: absolute;
+    inset: -15%;
+    background: conic-gradient(from 210deg at 50% 50%, transparent 0deg, rgba(255, 204, 0, 0.08) 25deg, transparent 55deg, rgba(160, 120, 255, 0.12) 140deg, transparent 190deg, rgba(255, 204, 0, 0.07) 260deg, transparent 320deg);
+    animation: slowSpin 38s linear infinite;
+    pointer-events: none;
+  }
+  @keyframes slowSpin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+  .streak {
+    position: absolute; height: 4px; border-radius: 50%; filter: blur(6px); animation: drift linear infinite;
+    background: linear-gradient(90deg, transparent, rgba(235, 165, 255, 0.42), rgba(255, 255, 255, 0.55), rgba(190, 115, 255, 0.35), transparent);
+  }
+  @keyframes drift {
+    0% { transform: translateX(-25vw) scaleX(0.9); opacity: 0.25; }
+    50% { opacity: 0.72; }
+    100% { transform: translateX(25vw) scaleX(1.1); opacity: 0.25; }
+  }
+  #sparkle-canvas { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+
+  /* Fixed Stage Shell (Never shifts or resizes on browser zoom) */
+  #stage {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    perspective: 1400px;
+    cursor: pointer;
+    transform-origin: 0 0;
+  }
+
+  /* ================= PROPORTIONATE TOP CHANNEL & THEME HEADER BAR ================= */
+  #persistent-brand-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 42px;
+    z-index: 98;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 22px;
+    background: linear-gradient(180deg, rgba(8, 4, 30, 0.88) 0%, rgba(8, 4, 30, 0.42) 75%, rgba(8, 4, 30, 0.0) 100%);
+    opacity: 1;
+    pointer-events: none;
+    transform-origin: 0 0;
+  }
+  .brand-bar-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-bar-name {
+    font-family: 'Anton', sans-serif;
+    font-size: 19px;
+    letter-spacing: 1.6px;
+    color: var(--white);
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.92);
+    line-height: 1;
+  }
+  .brand-bar-tag {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: #0509b8;
+    background: var(--gold);
+    padding: 3px 8px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    line-height: 1;
+  }
+  .brand-bar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Oswald', sans-serif;
+    font-size: 16.5px;
+    font-weight: 700;
+    letter-spacing: 1.1px;
+    color: var(--gold);
+    text-transform: uppercase;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.92);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* ================= 100% TRANSPARENT YOUTUBE-STYLE PLAYER TOOLBAR ================= */
+  #yt-player-chrome {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100vw;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 8px 16px 7px 16px;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    font-family: 'Roboto', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: #ffffff;
+    opacity: 1;
+    transition: opacity 0.28s ease;
+    transform-origin: 0 100%;
+  }
+  body.hide-ui #yt-player-chrome {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Dainty YouTube-Style Segmented Chapter Scrubber & Cursor-Aligned Preview */
+  .yt-scrubber-container {
+    position: relative;
+    width: 100%;
+    height: 14px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    margin-bottom: 3px;
+  }
+  .yt-chapter-segments {
+    position: relative;
+    width: 100%;
+    height: 2.5px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    transition: height 0.12s ease;
+  }
+  .yt-scrubber-container:hover .yt-chapter-segments,
+  .yt-scrubber-container.dragging .yt-chapter-segments {
+    height: 4.5px;
+  }
+  .yt-seg {
+    position: relative;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.34);
+    border-radius: 1px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+    transition: transform 0.12s ease;
+  }
+  .yt-seg.hovered-seg {
+    transform: scaleY(1.3);
+    background: rgba(255, 255, 255, 0.58);
+  }
+  .yt-seg-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--yt-red);
+  }
+  .yt-scrubber-knob {
+    position: absolute;
+    top: 50%;
+    left: 0%;
+    transform: translate(-50%, -50%) scale(0.9);
+    width: 10.5px;
+    height: 10.5px;
+    border-radius: 50%;
+    background: var(--yt-red);
+    box-shadow: 0 0 6px rgba(0, 0, 0, 0.9);
+    pointer-events: none;
+    transition: transform 0.12s ease;
+    z-index: 5;
+  }
+  .yt-scrubber-container:hover .yt-scrubber-knob,
+  .yt-scrubber-container.dragging .yt-scrubber-knob {
+    transform: translate(-50%, -50%) scale(1.22);
+  }
+
+  /* YouTube Scrub Preview Card Tooltip (Cursor-Aligned & Screen-Bounded) */
+  #yt-scrub-preview {
+    position: absolute;
+    bottom: 20px;
+    left: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    pointer-events: none;
+    z-index: 160;
+  }
+  #yt-scrub-preview.visible {
+    display: flex;
+  }
+  .yt-preview-card {
+    width: 164px;
+    height: 92px;
+    border-radius: 7px;
+    border: 1.5px solid rgba(255, 255, 255, 0.85);
+    background: radial-gradient(circle at 50% 35%, #1d2bff 0%, #0509b8 75%, #02045c 100%);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.9);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 9px;
+    text-align: center;
+    overflow: hidden;
+  }
+  .yt-preview-kicker {
+    font-family: 'Oswald', sans-serif;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.7px;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 3px;
+  }
+  .yt-preview-body {
+    font-family: 'Oswald', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.15;
+    color: #ffffff;
+    text-transform: uppercase;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .yt-preview-caption {
+    background: rgba(12, 12, 16, 0.88);
+    color: #ffffff;
+    font-size: 10.5px;
+    font-weight: 500;
+    padding: 2.5px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.85);
+  }
+  .yt-preview-caption span {
+    color: rgba(255, 255, 255, 0.75);
+    margin-right: 4px;
+  }
+
+  /* Main Bottom Controls Row (Stretched Across Full Width with Generous Separator Spacing) */
+  .yt-controls-row {
+    width: 100%;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px;
+  }
+  .yt-btn-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    height: 100%;
+    flex-shrink: 0;
+  }
+  .yt-btn-group.time-group {
+    gap: 6px;
+    flex-shrink: 1;
+    min-width: 0;
+  }
+
+  .yt-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 34px;
+    min-width: 32px;
+    padding: 0 5px;
+    background: transparent;
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    font-family: 'Roboto', 'Segoe UI', sans-serif;
+    font-size: 12.5px;
+    font-weight: 500;
+    filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.95));
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s, opacity 0.15s;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .yt-btn:hover {
+    background: rgba(255, 255, 255, 0.16);
+  }
+  .yt-btn:active {
+    transform: scale(0.95);
+  }
+  .yt-btn svg {
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+    flex-shrink: 0;
+  }
+  .yt-btn svg.stroke-icon {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .yt-btn.is-off {
+    color: rgba(255, 255, 255, 0.62);
+  }
+
+  /* YouTube Auto-Play Pill Switch */
+  .yt-autoplay-pill {
+    display: inline-flex;
+    align-items: center;
+    width: 34px;
+    height: 18px;
+    padding: 2px;
+    margin: 0 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.28);
+    border: 1.5px solid rgba(255, 255, 255, 0.55);
+    filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.9));
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+    flex-shrink: 0;
+  }
+  .yt-autoplay-pill.on {
+    background: rgba(255, 255, 255, 0.42);
+    border-color: #ffffff;
+  }
+  .yt-autoplay-knob {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.75);
+    color: #111;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 7.5px;
+    font-weight: 900;
+    transform: translateX(0);
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s;
+  }
+  .yt-autoplay-pill.on .yt-autoplay-knob {
+    transform: translateX(15px);
+    background: #ffffff;
+  }
+
+  .yt-sep {
+    width: 1px;
+    height: 16px;
+    background: rgba(255, 255, 255, 0.36);
+    margin: 0 clamp(10px, 2.8vw, 44px);
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.9));
+    flex-shrink: 0;
+  }
+
+  /* Smaller Timestamp & Chapter Pill */
+  .yt-time-display {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: #ffffff;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+    padding: 0 2px;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .yt-chapter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    max-width: clamp(110px, 22vw, 260px);
+    padding: 0 9px;
+    background: rgba(20, 20, 28, 0.46);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 999px;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 500;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+    cursor: pointer;
+    overflow: hidden;
+    transition: background 0.15s, border-color 0.15s;
+    flex-shrink: 1;
+  }
+  .yt-chapter-pill:hover {
+    background: rgba(20, 20, 28, 0.78);
+    border-color: rgba(255, 255, 255, 0.55);
+  }
+  .yt-chapter-pill-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .yt-chapter-pill svg {
+    width: 12px;
+    height: 12px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2.3;
+    flex-shrink: 0;
+  }
+
+  /* ================= YOUTUBE SETTINGS POPOVER (VOLUMES + VOICE SELECTOR) ================= */
+  #yt-settings-popover {
+    position: absolute;
+    bottom: 44px;
+    right: 16px;
+    width: 300px;
+    max-width: calc(100vw - 32px);
+    background: rgba(18, 18, 24, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 12px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(14px);
+    padding: 12px 14px;
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 170;
+    color: #ffffff;
+  }
+  #yt-settings-popover.open {
+    display: flex;
+  }
+  .yt-set-header {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--gold);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    padding-bottom: 5px;
+  }
+  .yt-set-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .yt-set-label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 72px;
+    color: rgba(255, 255, 255, 0.92);
+  }
+  .yt-set-val {
+    min-width: 32px;
+    text-align: right;
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.7);
+  }
+  .yt-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    flex: 1;
+    height: 3.5px;
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 999px;
+    outline: none;
+    cursor: pointer;
+  }
+  .yt-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+    cursor: pointer;
+  }
+  .yt-slider::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: none;
+    cursor: pointer;
+  }
+  .yt-voice-list-box {
+    max-height: 145px;
+    overflow-y: auto;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04);
+    padding: 4px;
+  }
+  .voice-dd-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    color: rgba(255, 255, 255, 0.9);
+    cursor: pointer;
+  }
+  .voice-dd-item:hover {
+    background: rgba(255, 255, 255, 0.12);
+  }
+  .voice-dd-item.selected {
+    background: rgba(255, 0, 51, 0.28);
+    color: #ffffff;
+    font-weight: 600;
+  }
+  .voice-dd-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+  }
+  .voice-preview-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .voice-preview-btn:hover {
+    background: var(--yt-red);
+  }
+  .voice-preview-btn svg {
+    width: 12px;
+    height: 12px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2;
+  }
+
+  /* ================= CENTER PAUSE SYMBOL & PLAY/PAUSE BEZEL ================= */
+  #center-pause-symbol {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.68);
+    border: 2px solid rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+    z-index: 115;
+    cursor: pointer;
+    transform: translate(-50%, -50%);
+  }
+  #center-pause-symbol.visible {
+    display: flex;
+  }
+  #center-pause-symbol svg {
+    width: 38px;
+    height: 38px;
+    fill: currentColor;
+  }
+
+  #yt-center-bezel {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.8);
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.68);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 120;
+    opacity: 0;
+    pointer-events: none;
+  }
+  #yt-center-bezel svg {
+    width: 38px;
+    height: 38px;
+    fill: currentColor;
+  }
+  #yt-center-bezel.animate-bezel {
+    animation: ytBezelPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes ytBezelPop {
+    0% { opacity: 0.95; transform: translate(-50%, -50%) scale(0.82); }
+    60% { opacity: 0.85; transform: translate(-50%, -50%) scale(1.12); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.32); }
+  }
+
+  /* ================= SCREENS (FIXED SHAPES; ONLY DESIGNATED TEXT SCALES) ================= */
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.55s ease;
+    padding: 58px 4vw 2.2vh 4vw;
+  }
+  .screen.active { opacity: 1; pointer-events: auto; }
+
+  #screen-clue, #screen-answer {
+    padding-top: 66px;
+  }
+
+  .title-sub {
+    font-size: clamp(2.4rem, 5.2vw, 5.3rem);
+    font-weight: 700;
+    color: var(--gold);
+    letter-spacing: 3px;
+    line-height: 1;
+    text-shadow: 0 6px 18px rgba(0,0,0,0.92), 0 0 28px rgba(255, 204, 0, 0.35);
+    margin-bottom: 1.6vh;
+    text-transform: uppercase;
+    text-align: center;
+    z-index: 3;
+  }
+
+  .hero-board-stage {
+    position: relative;
+    width: 90vw;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0.4vh 0;
+  }
+
+  .mini-board-preview {
+    width: clamp(320px, 45vw, 650px);
+    aspect-ratio: 16 / 9.2;
+    background: #020329;
+    border: 4px solid #090d6e;
+    border-radius: 6px;
+    padding: 5px;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    grid-template-rows: 1.15fr repeat(5, 1fr);
+    gap: 4px;
+    box-shadow:
+      0 20px 60px rgba(0, 0, 0, 0.92),
+      0 0 55px rgba(105, 65, 255, 0.55),
+      inset 0 0 20px rgba(0, 0, 0, 0.6);
+    opacity: 0.92;
+    animation: heroBoardFloat 5s ease-in-out infinite alternate;
+  }
+  @keyframes heroBoardFloat {
+    0% { transform: scale(0.99); }
+    100% { transform: scale(1.015); }
+  }
+  .mini-cell {
+    background: linear-gradient(180deg, #0b14fa 0%, #0509b8 100%);
+    border: 1.5px solid #020342;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 3px;
+    line-height: 1.05;
+  }
+  .mini-cat {
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    font-size: clamp(0.46rem, 0.72vw, 0.78rem);
+    color: #ffffff;
+    text-transform: uppercase;
+  }
+  .mini-val {
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    font-size: clamp(0.68rem, 1.15vw, 1.25rem);
+    color: var(--gold);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  }
+
+  .title-main-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 4;
+  }
+  .title-main {
+    font-family: 'Anton', sans-serif;
+    font-size: clamp(3.3rem, 7.3vw, 7.9rem);
+    color: var(--white);
+    letter-spacing: 3px;
+    text-align: center;
+    line-height: 1.02;
+    text-shadow:
+      0 6px 0 #050854,
+      0 12px 28px rgba(0, 0, 0, 0.98),
+      0 0 36px rgba(10, 5, 45, 0.95);
+    -webkit-text-stroke: 1.5px rgba(8, 12, 95, 0.65);
+    text-transform: uppercase;
+    max-width: 92vw;
+    text-wrap: balance;
+  }
+
+  .brought-by {
+    margin-top: 2.2vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    font-size: clamp(1.3rem, 2.5vw, 2.6rem);
+    z-index: 3;
+  }
+  .brought-text {
+    font-family: 'Montserrat', sans-serif;
+    font-style: italic;
+    font-weight: 700;
+    color: var(--gold);
+    line-height: 1;
+    text-shadow: 0 3px 10px rgba(0,0,0,0.9);
+  }
+  .ff-logo {
+    font-family: 'Anton', sans-serif;
+    letter-spacing: 2px;
+    line-height: 1;
+    color: transparent;
+    -webkit-text-stroke: 2px #ffffff;
+    text-shadow: 0 0 16px rgba(255,255,255,0.65);
+    font-size: clamp(1.7rem, 3.2vw, 3.3rem);
+  }
+
+  .score-line-1 {
+    font-size: clamp(2.5rem, 5vw, 5.2rem);
+    font-weight: 600;
+    text-align: center;
+    line-height: 1.15;
+    text-shadow: 0 5px 15px rgba(0,0,0,0.85);
+  }
+  .score-and {
+    font-family: 'Montserrat', sans-serif;
+    font-style: italic;
+    font-size: clamp(1.5rem, 2.8vw, 2.8rem);
+    line-height: 1;
+    margin: 2vh 0;
+    text-shadow: 0 4px 10px rgba(0,0,0,0.85);
+  }
+  .score-lets-play {
+    font-size: clamp(3.4rem, 6.8vw, 7.2rem);
+    font-weight: 700;
+    color: var(--gold);
+    letter-spacing: 3px;
+    line-height: 1;
+    text-shadow: 0 6px 18px rgba(0,0,0,0.9);
+  }
+
+  /* Fixed Clue & Answer Boxes (Dimensions stay constant; text inside scales with --text-zoom) */
+  .royal-card {
+    width: 82vw;
+    height: 68vh;
+    background: linear-gradient(180deg, #0911f5 0%, #0509b8 100%);
+    border: 4px solid #020342;
+    box-shadow: 0 22px 55px rgba(0,0,0,0.85), inset 0 0 40px rgba(0,0,0,0.35);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 3.5vh 5vw;
+    position: relative;
+    text-align: center;
+    overflow: hidden;
+  }
+  #single-card {
+    overflow: visible;
+  }
+  #clue-card-box, #answer-card-box {
+    height: 65vh;
+  }
+  .royal-card.daily-double-card {
+    background: radial-gradient(circle at 50% 35%, #1d2bff 0%, #060ce9 55%, #02045c 100%);
+    border: 6px solid var(--gold);
+    box-shadow: 0 0 70px rgba(255, 204, 0, 0.7), 0 25px 60px rgba(0,0,0,0.92), inset 0 0 50px rgba(255, 204, 0, 0.25);
+  }
+  .dd-badge-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--gold);
+    color: #0509b8;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 900;
+    font-size: clamp(1rem, 1.8vw, 1.8rem);
+    line-height: 1;
+    letter-spacing: 3px;
+    padding: 10px 26px;
+    border-radius: 999px;
+    margin-bottom: 2.2vh;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+    text-transform: uppercase;
+  }
+  .dd-sub-note {
+    margin-top: 2.2vh;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 900;
+    font-style: italic;
+    font-size: clamp(1.3rem, 2.4vw, 2.5rem);
+    line-height: 1.15;
+    color: #ffffff;
+    text-shadow: 0 4px 12px rgba(0,0,0,0.85);
+    max-width: 100%;
+  }
+
+  .card-flip-in { animation: flipCardIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  @keyframes flipCardIn { 0% { transform: rotateY(-88deg) scale(0.75); opacity: 0.2; } 100% { transform: rotateY(0deg) scale(1); opacity: 1; } }
+
+  /* Centered Card Title with Mirrored Shadow/Reflection Directly Below */
+  .mirrored-title {
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Anton', sans-serif;
+    font-size: clamp(3.4rem, 7.2vw, 7.8rem);
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    line-height: 1.04;
+    text-shadow: 0 6px 16px rgba(0,0,0,0.78);
+    max-width: 96%;
+    text-wrap: balance;
+    word-break: normal;
+  }
+  .mirrored-title.gold { color: var(--gold); }
+  .mirrored-title.white { color: var(--white); }
+  #card-main-label {
+    display: block;
+    position: relative;
+    z-index: 2;
+  }
+  .reflection {
+    position: relative;
+    display: block;
+    font-family: inherit;
+    font-size: 1em;
+    text-transform: inherit;
+    letter-spacing: inherit;
+    line-height: inherit;
+    transform: scaleY(-0.68);
+    transform-origin: top center;
+    margin-top: 2px;
+    opacity: 0.34;
+    pointer-events: none;
+    text-wrap: balance;
+    word-break: normal;
+    mask-image: linear-gradient(to bottom, rgba(0,0,0,0.85), transparent 82%);
+    -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0.85), transparent 82%);
+    z-index: 1;
+  }
+  .reflection.gold { color: var(--gold); }
+  .reflection.white { color: var(--white); }
+
+  /* Fixed Board Grid & Fixed Box Dimensions; Only Text Inside Scales */
+  #board-grid {
+    width: 92vw;
+    height: 82vh;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-rows: 1.24fr repeat(5, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .board-cell {
+    background: linear-gradient(180deg, #0911f5 0%, #0509b8 100%);
+    border: 3px solid #020342;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.65);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 8px 12px;
+    overflow: hidden;
+    min-width: 0;
+    min-height: 0;
+    transition: transform 0.15s ease, background 0.15s ease, opacity 0.4s ease;
+  }
+  .board-cell.cat-header {
+    padding: 10px 14px;
+    font-weight: 700;
+    font-size: calc(clamp(1.2rem, 1.9vw, 2.15rem) * var(--text-zoom));
+    color: var(--white);
+    line-height: 1.12;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    text-shadow: 0 3px 6px rgba(0,0,0,0.85);
+  }
+  .board-cell > .cell-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    width: 100%;
+    height: 100%;
+    text-wrap: balance;
+    word-break: normal;
+  }
+  .board-cell.clue-tile {
+    font-weight: 700;
+    font-size: calc(clamp(1.65rem, 3.2vw, 3.4rem) * var(--text-zoom));
+    line-height: 1;
+    color: var(--gold);
+    text-shadow: 0 4px 8px rgba(0,0,0,0.85);
+    cursor: pointer;
+  }
+  .board-cell.clue-tile.used { color: transparent; text-shadow: none; background: rgba(5, 9, 140, 0.55); cursor: default; }
+  .board-cell.clue-tile.highlight { background: #d8dce8; color: #060ce9; transform: scale(1.04); z-index: 5; box-shadow: 0 0 25px rgba(255,255,255,0.9); }
+  .board-cell.clue-tile.selected-zoom { background: #060ce9; color: var(--gold); transform: scale(1.85); z-index: 20; border: 4px solid #ffffff; box-shadow: 0 18px 50px rgba(0,0,0,0.95); transition: transform 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+  .tile-hidden { opacity: 0; transform: scale(0.7); }
+  .tile-pop { animation: tilePop 0.35s ease forwards; }
+  @keyframes tilePop { 0% { opacity: 0; transform: scale(0.7); } 100% { opacity: 1; transform: scale(1); } }
+
+  /* Category & Dollar Amount Header Above Clue/Answer Box (Scales with --text-zoom) */
+  .top-crumb {
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    font-size: calc(clamp(1.9rem, 3.45vw, 3.65rem) * var(--text-zoom));
+    line-height: 1;
+    color: var(--white);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 2.2vh;
+    text-shadow: 0 4px 14px rgba(0,0,0,0.95), 0 0 22px rgba(6, 12, 233, 0.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    max-width: 92vw;
+    white-space: nowrap;
+  }
+  .crumb-val {
+    color: var(--gold);
+    text-shadow: 0 4px 14px rgba(0,0,0,0.95), 0 0 18px rgba(255, 204, 0, 0.45);
+  }
+  .crumb-dd-tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--gold);
+    color: #020566;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 900;
+    font-size: 0.62em;
+    line-height: 1;
+    padding: 5px 12px;
+    border-radius: 6px;
+    letter-spacing: 1.5px;
+  }
+
+  /* Text Inside Clue/Answer Boxes (Scales with --text-zoom while box stays fixed) */
+  .clue-body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-weight: 600;
+    font-size: calc(clamp(2rem, 3.9vw, 4.1rem) * var(--text-zoom));
+    color: var(--white);
+    line-height: 1.22;
+    text-transform: uppercase;
+    max-width: 72vw;
+    text-shadow: 0 5px 14px rgba(0,0,0,0.85);
+  }
+  .answer-header {
+    position: absolute;
+    top: 3.2vh;
+    font-weight: 700;
+    font-size: calc(clamp(1.3rem, 2.2vw, 2.2rem) * var(--text-zoom));
+    line-height: 1;
+    color: var(--gold);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+  .answer-footer {
+    position: absolute;
+    bottom: 3.2vh;
+    font-family: 'Montserrat', sans-serif;
+    font-style: italic;
+    font-weight: 700;
+    font-size: calc(clamp(1.1rem, 2vw, 2rem) * var(--text-zoom));
+    line-height: 1;
+    color: var(--white);
+  }
+  .answer-footer span { color: var(--gold); }
+
+  /* ================= YOUTUBE LIKE, SUBSCRIBE & COMMENT POP-UP BANNER ================= */
+  #yt-sub-popup {
+    position: fixed;
+    bottom: -180px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    background: linear-gradient(135deg, rgba(16, 10, 52, 0.96) 0%, rgba(35, 14, 92, 0.97) 100%);
+    border: 3px solid var(--gold);
+    border-radius: 999px;
+    padding: 13px 28px;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.9), 0 0 35px rgba(255, 204, 0, 0.35);
+    transition: bottom 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  #yt-sub-popup.show {
+    bottom: 62px;
+  }
+  .yt-pill-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 900;
+    font-size: clamp(0.95rem, 1.4vw, 1.35rem);
+    line-height: 1;
+    padding: 10px 20px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .yt-like-pill {
+    background: #1d2bff;
+    color: #fff;
+    border: 2px solid #7c88ff;
+    animation: pulsePop 1.1s infinite alternate;
+  }
+  .yt-sub-pill {
+    background: var(--yt-red);
+    color: #fff;
+    border: 2px solid #ff8099;
+    box-shadow: 0 0 20px rgba(255, 0, 51, 0.65);
+    animation: pulsePop 1.1s 0.25s infinite alternate;
+  }
+  .yt-comment-pill {
+    background: var(--gold);
+    color: #0509b8;
+    border: 2px solid #ffffff;
+    box-shadow: 0 0 18px rgba(255, 204, 0, 0.55);
+    animation: pulsePop 1.1s 0.15s infinite alternate;
+  }
+  .yt-bell-icon {
+    display: inline-flex;
+    align-items: center;
+    animation: bellWiggle 0.9s infinite ease-in-out;
+  }
+  .yt-sub-copy {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 800;
+    font-size: clamp(0.95rem, 1.35vw, 1.3rem);
+    line-height: 1;
+    color: var(--gold);
+    letter-spacing: 0.4px;
+  }
+  @keyframes pulsePop {
+    0% { transform: scale(1); }
+    100% { transform: scale(1.05); }
+  }
+  @keyframes bellWiggle {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(16deg); }
+    50% { transform: rotate(-14deg); }
+    75% { transform: rotate(10deg); }
+  }
+
+  /* ================= FINALE END-SCREEN CARD ================= */
+  .finale-sub-card {
+    margin-top: 3vh;
+    background: rgba(8, 4, 34, 0.85);
+    border: 3px solid var(--gold);
+    border-radius: 20px;
+    padding: 22px 36px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85);
+  }
+  .finale-cta-title {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 900;
+    font-size: clamp(1.2rem, 2.1vw, 2.1rem);
+    line-height: 1.15;
+    color: #ffffff;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .finale-cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+  }
+
+  /* Larger Alarm Clock */
+  #clock-wrapper {
+    position: fixed;
+    top: 62px;
+    right: 3.5vw;
+    width: clamp(98px, 10.8vw, 154px);
+    height: clamp(98px, 10.8vw, 154px);
+    z-index: 30;
+    display: none;
+    transform-origin: 100% 0;
+  }
+  #clock-wrapper.visible { display: block; }
+  .clock-ringing { animation: alarmShake 0.12s infinite alternate; }
+  @keyframes alarmShake { 0% { transform: rotate(-9deg) scale(1.06); } 100% { transform: rotate(9deg) scale(1.06); } }
+</style>
+</head>
+<body>
+<div id="cosmic-bg"><div class="cosmic-spotlight"></div></div>
+<canvas id="sparkle-canvas"></canvas>
+
+<!-- PROPORTIONATE ALWAYS-VISIBLE TOP CHANNEL & THEME HEADER BAR -->
+<div id="persistent-brand-bar" aria-hidden="true">
+  <div class="brand-bar-left">
+    <svg width="24" height="19" viewBox="0 0 64 50">
+      <g transform="rotate(-14 20 26)">
+        <rect x="4" y="10" width="28" height="28" rx="5" fill="#5e548e" stroke="#fff" stroke-width="2.5"/>
+        <circle cx="12" cy="18" r="2.5" fill="#fff"/><circle cx="24" cy="18" r="2.5" fill="#fff"/>
+        <circle cx="18" cy="24" r="2.5" fill="#fff"/><circle cx="12" cy="30" r="2.5" fill="#fff"/><circle cx="24" cy="30" r="2.5" fill="#fff"/>
+      </g>
+      <g transform="rotate(12 44 24)">
+        <rect x="30" y="8" width="28" height="28" rx="5" fill="#3c346b" stroke="#fff" stroke-width="2.5"/>
+        <circle cx="38" cy="16" r="2.5" fill="#fff"/><circle cx="50" cy="28" r="2.5" fill="#fff"/><circle cx="44" cy="22" r="2.5" fill="#fff"/>
+      </g>
+    </svg>
+    <span class="brand-bar-name">FUN FACTORY</span>
+    <span class="brand-bar-tag">JEOPARDY TRIVIA</span>
+  </div>
+  <div class="brand-bar-right" id="brand-bar-theme">HIDDEN MEANINGS &amp; SECRET ORIGINS</div>
+</div>
+
+<!-- CENTER PAUSE SYMBOL (SHOWN WHEN PAUSED) -->
+<div id="center-pause-symbol" title="Paused — Click to Resume" aria-label="Paused">
+  <svg viewBox="0 0 24 24">
+    <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"></path>
+  </svg>
+</div>
+
+<!-- YOUTUBE-STYLE CENTER PLAY/PAUSE BEZEL OVERLAY -->
+<div id="yt-center-bezel" aria-hidden="true">
+  <svg id="yt-bezel-icon" viewBox="0 0 24 24">
+    <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"></path>
+  </svg>
+</div>
+
+<!-- 100% TRANSPARENT YOUTUBE-STYLE PLAYER TOOLBAR -->
+<div id="yt-player-chrome" role="toolbar" aria-label="Game Player Controls">
+  <!-- Dainty Segmented Progress Bar + Cursor-Aligned Scrub Preview -->
+  <div class="yt-scrubber-container" id="yt-scrubber-container">
+    <div id="yt-scrub-preview">
+      <div class="yt-preview-card">
+        <div class="yt-preview-kicker" id="yt-preview-kicker">JEOPARDY TRIVIA</div>
+        <div class="yt-preview-body" id="yt-preview-body">HIDDEN MEANINGS &amp; SECRET ORIGINS</div>
+      </div>
+      <div class="yt-preview-caption"><span id="yt-preview-time">0:00</span><strong id="yt-preview-title">Intro</strong></div>
+    </div>
+    <div class="yt-chapter-segments" id="yt-chapter-segments"></div>
+    <div class="yt-scrubber-knob" id="yt-scrubber-knob"></div>
+  </div>
+
+  <!-- Main Bottom Controls Row (Stretched Across Full Width) -->
+  <div class="yt-controls-row">
+    <!-- Group 1: Play/Pause, Previous, Next, Restart -->
+    <div class="yt-btn-group">
+      <button class="yt-btn" id="btn-playpause" type="button" title="Pause (P or Click Screen)">
+        <svg id="icon-playpause" viewBox="0 0 24 24">
+          <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"></path>
+        </svg>
+      </button>
+
+      <button class="yt-btn" id="btn-prev" type="button" title="Previous Chapter (Left Arrow)">
+        <svg viewBox="0 0 24 24">
+          <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"></path>
+        </svg>
+      </button>
+
+      <button class="yt-btn" id="btn-next" type="button" title="Next Chapter (Right Arrow / Space)">
+        <svg viewBox="0 0 24 24">
+          <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"></path>
+        </svg>
+      </button>
+
+      <button class="yt-btn" id="btn-restart" type="button" title="Restart Episode">
+        <svg viewBox="0 0 24 24">
+          <path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"></path>
+        </svg>
+      </button>
+    </div>
+
+    <div class="yt-sep"></div>
+
+    <!-- Group 2: Current & Total Time + Chapter Pill -->
+    <div class="yt-btn-group time-group">
+      <span class="yt-time-display" id="yt-time-display">0:00 / 16:45</span>
+      <button class="yt-chapter-pill" id="btn-chapter-pill" type="button" title="Next Chapter">
+        <span class="yt-chapter-pill-text" id="yt-chapter-label">Intro</span>
+        <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+      </button>
+    </div>
+
+    <div class="yt-sep"></div>
+
+    <!-- Group 3: 3 Audio On/Off Symbols -->
+    <div class="yt-btn-group">
+      <button class="yt-btn" id="btn-music" type="button" title="Music On/Off">
+        <svg id="icon-music" viewBox="0 0 24 24">
+          <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"></path>
+        </svg>
+      </button>
+
+      <button class="yt-btn" id="btn-sfx" type="button" title="Sound Effects On/Off">
+        <svg id="icon-sfx" viewBox="0 0 24 24">
+          <path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"></path>
+        </svg>
+      </button>
+
+      <button class="yt-btn" id="btn-voice" type="button" title="Narrator Voice On/Off">
+        <svg id="icon-voice" viewBox="0 0 24 24">
+          <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"></path>
+        </svg>
+      </button>
+    </div>
+
+    <div class="yt-sep"></div>
+
+    <!-- Group 4: Autoplay, Settings, Fullscreen -->
+    <div class="yt-btn-group">
+      <button class="yt-autoplay-pill on" id="btn-autoplay" type="button" title="Autoplay is on" aria-label="Autoplay toggle">
+        <span class="yt-autoplay-knob" id="autoplay-knob">⏸</span>
+      </button>
+
+      <button class="yt-btn" id="btn-settings" type="button" title="Audio & Voice Settings">
+        <svg viewBox="0 0 24 24">
+          <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"></path>
+        </svg>
+      </button>
+
+      <button class="yt-btn" id="btn-fullscreen" type="button" title="Fullscreen (F)">
+        <svg id="icon-fullscreen" class="stroke-icon" viewBox="0 0 24 24">
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <polyline points="9 21 3 21 3 15"></polyline>
+          <line x1="21" y1="3" x2="14" y2="10"></line>
+          <line x1="3" y1="21" x2="10" y2="14"></line>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Settings Popover Menu -->
+    <div id="yt-settings-popover">
+      <div class="yt-set-header">Audio Levels</div>
+      <div class="yt-set-row">
+        <span class="yt-set-label">🎵 Music</span>
+        <input type="range" class="yt-slider" id="vol-music" min="0" max="100" value="65" aria-label="Music Volume">
+        <span class="yt-set-val" id="val-music">65%</span>
+      </div>
+      <div class="yt-set-row">
+        <span class="yt-set-label">🔔 SFX</span>
+        <input type="range" class="yt-slider" id="vol-sfx" min="0" max="100" value="80" aria-label="Sound Effects Volume">
+        <span class="yt-set-val" id="val-sfx">80%</span>
+      </div>
+      <div class="yt-set-row">
+        <span class="yt-set-label">🗣️ Voice</span>
+        <input type="range" class="yt-slider" id="vol-voice" min="0" max="100" value="100" aria-label="Voice Volume">
+        <span class="yt-set-val" id="val-voice">100%</span>
+      </div>
+
+      <div class="yt-set-header" style="margin-top:4px;">Narrator Voice</div>
+      <div class="yt-voice-list-box" id="voice-dd-menu"></div>
+    </div>
+  </div>
+</div>
+
+<!-- YOUTUBE LIKE, SUBSCRIBE & COMMENT POP-UP OVERLAY -->
+<div id="yt-sub-popup">
+  <div class="yt-pill-btn yt-like-pill" id="popup-pill-1">👍 LIKE</div>
+  <div class="yt-sub-copy" id="popup-copy">Enjoying Fun Factory Trivia?</div>
+  <div class="yt-pill-btn yt-sub-pill" id="popup-pill-2">SUBSCRIBE <span class="yt-bell-icon">🔔</span></div>
+</div>
+
+<div id="clock-wrapper">
+  <svg viewBox="0 0 120 120" width="100%" height="100%">
+    <line x1="32" y1="98" x2="22" y2="112" stroke="#222" stroke-width="6" stroke-linecap="round"/>
+    <line x1="88" y1="98" x2="98" y2="112" stroke="#222" stroke-width="6" stroke-linecap="round"/>
+    <path d="M18,34 C12,18 32,8 44,20 Z" fill="#f5a623" stroke="#222" stroke-width="3.5"/>
+    <path d="M102,34 C108,18 88,8 76,20 Z" fill="#f5a623" stroke="#222" stroke-width="3.5"/>
+    <line x1="60" y1="10" x2="60" y2="24" stroke="#222" stroke-width="4"/>
+    <rect x="52" y="7" width="16" height="6" rx="3" fill="#222"/>
+    <circle id="clock-rim" cx="60" cy="64" r="42" fill="#f5a623" stroke="#222" stroke-width="4"/>
+    <circle cx="60" cy="64" r="34" fill="#ffffff" stroke="#222" stroke-width="2.5"/>
+    <path id="clock-wedge" d="M60,64 L60,31 A33,33 0 0,1 60,31 Z" fill="rgba(245, 166, 35, 0.45)"/>
+    <line x1="60" y1="32" x2="60" y2="37" stroke="#222" stroke-width="3"/>
+    <line x1="60" y1="91" x2="60" y2="96" stroke="#222" stroke-width="3"/>
+    <line x1="28" y1="64" x2="33" y2="64" stroke="#222" stroke-width="3"/>
+    <line x1="87" y1="64" x2="92" y2="64" stroke="#222" stroke-width="3"/>
+    <line id="clock-hand" x1="60" y1="64" x2="60" y2="35" stroke="#d0021b" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="60" cy="64" r="4" fill="#222"/>
+  </svg>
+</div>
+
+<div id="stage">
+  <div class="screen active" id="screen-title">
+    <div class="title-sub">JEOPARDY TRIVIA</div>
+    <div class="hero-board-stage">
+      <div class="mini-board-preview" id="hero-mini-board" aria-hidden="true"></div>
+      <div class="title-main-overlay">
+        <div class="title-main" id="display-game-title">HIDDEN MEANINGS &amp; SECRET ORIGINS</div>
+      </div>
+    </div>
+    <div class="brought-by">
+      <span class="brought-text">Brought to you by:</span>
+      <svg width="58" height="46" viewBox="0 0 64 50">
+        <g transform="rotate(-14 20 26)">
+          <rect x="4" y="10" width="28" height="28" rx="5" fill="#5e548e" stroke="#fff" stroke-width="2"/>
+          <circle cx="12" cy="18" r="2.3" fill="#fff"/><circle cx="24" cy="18" r="2.3" fill="#fff"/>
+          <circle cx="18" cy="24" r="2.3" fill="#fff"/><circle cx="12" cy="30" r="2.3" fill="#fff"/><circle cx="24" cy="30" r="2.3" fill="#fff"/>
+        </g>
+        <g transform="rotate(12 44 24)">
+          <rect x="30" y="8" width="28" height="28" rx="5" fill="#3c346b" stroke="#fff" stroke-width="2"/>
+          <circle cx="38" cy="16" r="2.3" fill="#fff"/><circle cx="50" cy="28" r="2.3" fill="#fff"/><circle cx="44" cy="22" r="2.3" fill="#fff"/>
+        </g>
+      </svg>
+      <span class="ff-logo">FUN FACTORY</span>
+    </div>
+  </div>
+  <div class="screen" id="screen-score">
+    <div class="score-line-1">GRAB SOMETHING<br>TO KEEP SCORE</div>
+    <div class="score-and">and</div>
+    <div class="score-lets-play">LET'S PLAY !!</div>
+  </div>
+  <div class="screen" id="screen-card">
+    <div class="royal-card" id="single-card">
+      <div class="mirrored-title gold" id="card-main-text">
+        <span id="card-main-label">CATEGORIES</span>
+        <span class="reflection gold" id="card-reflect-text" aria-hidden="true">CATEGORIES</span>
+      </div>
+    </div>
+  </div>
+  <div class="screen" id="screen-board"><div id="board-grid"></div></div>
+  <div class="screen" id="screen-clue">
+    <div class="top-crumb" id="clue-crumb">WHY DO WE SAY THAT? • <span class="crumb-val">$200</span></div>
+    <div class="royal-card" id="clue-card-box"><div class="clue-body" id="clue-text">CLUE TEXT</div></div>
+  </div>
+  <div class="screen" id="screen-answer">
+    <div class="top-crumb" id="answer-crumb">WHY DO WE SAY THAT? • <span class="crumb-val">$200</span></div>
+    <div class="royal-card" id="answer-card-box">
+      <div class="answer-header">AND THE ANSWER IS...</div>
+      <div class="clue-body" id="answer-text">ANSWER TEXT</div>
+      <div class="answer-footer">You get <span id="answer-points">$200</span> if you got it right!</div>
+    </div>
+  </div>
+  <div class="screen" id="screen-finale">
+    <div class="royal-card daily-double-card">
+      <div class="dd-badge-pill">FUN FACTORY TRIVIA</div>
+      <div class="mirrored-title gold" id="finale-main-title">
+        <span id="finale-main-label">THANKS FOR PLAYING!</span>
+        <span class="reflection gold" aria-hidden="true">THANKS FOR PLAYING!</span>
+      </div>
+      <div class="finale-sub-card">
+        <div class="finale-cta-title">Have a trivia theme idea? Drop it in the comments below!</div>
+        <div class="finale-cta-row">
+          <div class="yt-pill-btn yt-like-pill">👍 LIKE THIS VIDEO</div>
+          <div class="yt-pill-btn yt-comment-pill">💬 COMMENT A CATEGORY</div>
+          <div class="yt-pill-btn yt-sub-pill">SUBSCRIBE <span class="yt-bell-icon">🔔</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  // ================= TEXT-ONLY ZOOM LOCK (FIXED BOXES & CHROME, SCALABLE TEXT) =================
+  const ytPlayerChrome = document.getElementById('yt-player-chrome');
+  const persistentBrandBar = document.getElementById('persistent-brand-bar');
+  const stageEl = document.getElementById('stage');
+  const clockWrapperEl = document.getElementById('clock-wrapper');
+  const centerPauseEl = document.getElementById('center-pause-symbol');
+  const baseDpr = window.devicePixelRatio || 1;
+  let currentTextZoom = 1;
+
+  function syncViewportAndTextZoom() {
+    const vv = window.visualViewport;
+    const currentDpr = window.devicePixelRatio || 1;
+    const browserZoom = currentDpr / baseDpr;
+    const pinchScale = vv ? vv.scale : 1;
+    const totalZoom = pinchScale * browserZoom;
+    const invScale = 1 / totalZoom;
+
+    currentTextZoom = totalZoom;
+    document.documentElement.style.setProperty('--text-zoom', String(currentTextZoom));
+
+    const viewLeft = vv ? vv.offsetLeft : 0;
+    const viewTop = vv ? vv.offsetTop : 0;
+    const viewW = (vv ? vv.width : window.innerWidth) * totalZoom;
+    const viewH = (vv ? vv.height : window.innerHeight) * totalZoom;
+
+    if (stageEl) {
+      stageEl.style.left = `${viewLeft}px`;
+      stageEl.style.top = `${viewTop}px`;
+      stageEl.style.width = `${viewW}px`;
+      stageEl.style.height = `${viewH}px`;
+      stageEl.style.transform = `scale(${invScale})`;
+    }
+
+    if (persistentBrandBar) {
+      persistentBrandBar.style.left = `${viewLeft}px`;
+      persistentBrandBar.style.top = `${viewTop}px`;
+      persistentBrandBar.style.width = `${viewW}px`;
+      persistentBrandBar.style.transform = `scale(${invScale})`;
+    }
+
+    if (ytPlayerChrome) {
+      ytPlayerChrome.style.left = `${viewLeft}px`;
+      ytPlayerChrome.style.bottom = '0px';
+      ytPlayerChrome.style.width = `${viewW}px`;
+      ytPlayerChrome.style.transform = `scale(${invScale})`;
+    }
+
+    if (clockWrapperEl) {
+      clockWrapperEl.style.transform = `scale(${invScale})`;
+    }
+
+    if (centerPauseEl) {
+      centerPauseEl.style.transform = `translate(-50%, -50%) scale(${invScale})`;
+    }
+
+    fitAllVisibleBoxes();
+  }
+
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', syncViewportAndTextZoom);
+    window.visualViewport.addEventListener('scroll', syncViewportAndTextZoom);
+  }
+  window.addEventListener('resize', syncViewportAndTextZoom);
+  syncViewportAndTextZoom();
+
+  // ================= UNIFORM CATEGORY HEADING & CENTERED CARD FITTING =================
+  function computeMaxFitFontSize(el, container, maxPx, minPx, padX = 22, padY = 14) {
+    if (!el || !container) return maxPx;
+    const maxW = container.clientWidth - padX;
+    const maxH = container.clientHeight - padY;
+    if (maxW <= 0 || maxH <= 0) return maxPx;
+
+    let current = maxPx;
+    el.style.fontSize = current + 'px';
+    while ((el.scrollWidth > maxW || el.scrollHeight > maxH) && current > minPx) {
+      current -= 0.5;
+      el.style.fontSize = current + 'px';
+    }
+    return current;
+  }
+
+  function fitAllVisibleBoxes() {
+    const catCells = Array.from(document.querySelectorAll('.board-cell.cat-header'));
+    if (catCells.length > 0 && stageEl) {
+      const stageW = stageEl.clientWidth || window.innerWidth;
+      const baseMaxCatPx = Math.min(35, Math.max(21, stageW * 0.0205));
+      const targetMaxCatPx = baseMaxCatPx * currentTextZoom;
+      let uniformSize = targetMaxCatPx;
+      catCells.forEach((cell) => {
+        const span = cell.querySelector('.cell-label');
+        if (span) {
+          const fit = computeMaxFitFontSize(span, cell, targetMaxCatPx, 11, 20, 12);
+          if (fit < uniformSize) uniformSize = fit;
+        }
+      });
+      catCells.forEach((cell) => {
+        const span = cell.querySelector('.cell-label');
+        if (span) span.style.fontSize = uniformSize + 'px';
+      });
+    }
+
+    const singleCard = document.getElementById('single-card');
+    const cardMain = document.getElementById('card-main-text');
+    if (singleCard && cardMain && document.getElementById('screen-card').classList.contains('active')) {
+      const maxCardH = singleCard.clientHeight * 0.42;
+      const maxCardW = singleCard.clientWidth * 0.90;
+      const stageW = (stageEl && stageEl.clientWidth) || window.innerWidth;
+      let sz = Math.min(122, stageW * 0.07);
+      cardMain.style.fontSize = sz + 'px';
+      while ((cardMain.scrollWidth > maxCardW || cardMain.scrollHeight > maxCardH) && sz > 36) {
+        sz -= 2;
+        cardMain.style.fontSize = sz + 'px';
+      }
+    }
+  }
+
+  // ================= PERCEPTUAL LOGARITHMIC VOLUME CURVES =================
+  function sliderToAudioGain(sliderVal0to100) {
+    const norm = Math.max(0, Math.min(1, sliderVal0to100 / 100));
+    if (norm === 0) return 0;
+    return Math.pow(norm, 2.4);
+  }
+
+  function sliderToVoiceGain(sliderVal0to100) {
+    const norm = Math.max(0, Math.min(1, sliderVal0to100 / 100));
+    if (norm === 0) return 0;
+    return Math.pow(norm, 1.75);
+  }
+
+  // ================= GAME DATA =================
+  let gameData = {
+    title: "HIDDEN MEANINGS & SECRET ORIGINS",
+    categories: [
+      { name: "WHY DO WE SAY THAT?", clues: [
+        { val: 200, q: "THIS IDIOM FOR ACCIDENTALLY SPILLING A SECRET MAY COME FROM MEDIEVAL MARKETS WHERE A FELINE WAS SNEAKILY SWAPPED FOR A PIGLET IN A SACK.", a: "LET THE CAT OUT OF THE BAG" },
+        { val: 400, q: "MEANING “TO FACE AN UNPLEASANT SITUATION BRAVELY,” THIS PHRASE COMES FROM SOLDIERS CHEWING ON LEAD AMMUNITION DURING SURGERY.", a: "BITE THE BULLET" },
+        { val: 600, q: "MEANING “TO STAY UP LATE WORKING,” THIS PHRASE REFERS TO THE FUEL BURNED IN OLD STUDY LAMPS LONG AFTER SUNSET.", a: "BURN THE MIDNIGHT OIL" },
+        { val: 800, q: "ORIGINALLY A PLAYFUL 19TH-CENTURY BARROOM SLANG PHRASE FOR CHOOSING A DRINK, THIS EXPRESSION NOW MEANS DECIDING BETWEEN TWO UNPLEASANT OPTIONS.", a: "PICK YOUR POISON" },
+        { val: 1000, q: "MEANING “TO BE IN A BIND WITH NO GOOD OPTIONS,” THIS PHRASE COMES FROM 19TH-CENTURY RAILROAD WORKERS TRYING TO PRY STUCK TIMBERS APART.", a: "CAUGHT BETWEEN A ROCK AND A HARD PLACE" }
+      ]},
+      { name: "EVERYDAY OBJECTS", clues: [
+        { val: 200, q: "THE TINY HOLE AT THE BOTTOM OF A PADLOCK ISN'T A KEYHOLE—IT'S A DRAINAGE VENT DESIGNED TO LET THIS ESCAPE.", a: "WATER" },
+        { val: 400, q: "THE SMALL CLOTH SWATCH INCLUDED WITH A NEW SHIRT IS ACTUALLY MEANT TO TEST HOW THE FABRIC REACTS TO THIS.", a: "WASHING OR DETERGENT" },
+        { val: 600, q: "THE TINY AERODYNAMIC DENTS ON THIS BALL WERE DISCOVERED BY ACCIDENT WHEN PLAYERS NOTICED OLD, SCUFFED ONES FLEW FARTHER THAN SMOOTH NEW ONES.", a: "A GOLF BALL" },
+        { val: 800, q: "THAT TINY POCKET INSIDE THE FRONT RIGHT POCKET OF BLUE JEANS WAS ORIGINALLY DESIGNED BY LEVI STRAUSS IN THE 1870S TO HOLD THIS ITEM.", a: "A POCKET WATCH" },
+        { val: 1000, q: "THE TINY HOLE NEAR THE BOTTOM OF AN AIRPLANE WINDOW EXISTS TO REGULATE THIS BETWEEN THE INNER AND OUTER PANES.", a: "CABIN AIR PRESSURE" }
+      ]},
+      { name: "BRAND ORIGINS", clues: [
+        { val: 200, q: "FOUNDED IN 1932 IN BILLUND, DENMARK, THIS BRICK-BUILDING BRAND TAKES ITS NAME FROM A PHRASE MEANING “PLAY WELL.”", a: "LEGO" },
+        { val: 400, q: "DESIGNED IN 1971 FOR JUST $35 TO REPRESENT THE WING OF A GREEK GODDESS OF VICTORY, THIS ICONIC LOGO GAVE THIS ATHLETIC BRAND ITS FAMOUS “SWOOSH.”", a: "NIKE" },
+        { val: 600, q: "FOUNDED IN 1997 AS A DVD-BY-MAIL SERVICE, THIS COMPANY TESTED THE NAME “KIBBLE” BEFORE BLENDING WORDS FOR ONLINE DATA AND MOTION PICTURES.", a: "NETFLIX" },
+        { val: 800, q: "THIS SEARCH ENGINE'S NAME WAS AN ACCIDENTAL MISSPELLING OF A MATHEMATICAL TERM FOR THE NUMBER 1 FOLLOWED BY 100 ZEROS.", a: "GOOGLE (GOOGOL)" },
+        { val: 1000, q: "NAMED AFTER A 10TH-CENTURY DANISH KING WHO UNITED WARRING TRIBES, THIS WIRELESS TECH'S LOGO COMBINES HIS RUNIC INITIALS.", a: "BLUETOOTH" }
+      ]},
+      { name: "SUPERSTITION", clues: [
+        { val: 200, q: "BREAKING ONE OF THESE WAS BELIEVED BY ANCIENT ROMANS TO BRING SEVEN YEARS OF BAD LUCK BECAUSE IT SHATTERED YOUR SOUL'S REFLECTION.", a: "A MIRROR" },
+        { val: 400, q: "PEOPLE TAP OR KNOCK ON THIS MATERIAL TO PROTECT THEIR LUCK, TRACING BACK TO ANCIENT BELIEFS ABOUT SPIRITS LIVING INSIDE TREES.", a: "WOOD" },
+        { val: 600, q: "SPILLING THIS VALUABLE SEASONING WAS CONSIDERED AN OMEN OF BETRAYAL, LEADING PEOPLE TO TOSS A PINCH OVER THEIR LEFT SHOULDER.", a: "SALT" },
+        { val: 800, q: "HANGING ONE OF THESE U-SHAPED IRON OBJECTS ABOVE A DOORWAY WITH THE ENDS POINTING UP WAS BELIEVED TO CATCH AND HOLD GOOD LUCK.", a: "A HORSESHOE" },
+        { val: 1000, q: "POPE GREGORY I IS OFTEN LINKED TO POPULARIZING THIS TWO-WORD RESPONSE AFTER A SNEEZE, THOUGHT TO WARD OFF ILLNESS OR EVIL SPIRITS.", a: "“BLESS YOU”" }
+      ]},
+      { name: "FOOD & DRINK ORIGINS", clues: [
+        { val: 200, q: "THIS HANDHELD LUNCH STAPLE WAS NAMED AFTER A BRITISH EARL WHO ASKED FOR MEAT BETWEEN TWO SLICES OF BREAD AT THE CARD TABLE.", a: "THE SANDWICH" },
+        { val: 400, q: "FEATURED IN CLASSIC HOLIDAY ADS WITH SANTA CLAUS, THIS SODA BEGAN IN 1886 AS A PHARMACY TONIC NAMED AFTER TWO BOTANICAL INGREDIENTS.", a: "COCA-COLA" },
+        { val: 600, q: "LEGEND SAYS SARATOGA SPRINGS CHEF GEORGE CRUM SLICED THIS FOOD PAPER-THIN AND FRIED IT INTO THIS CRISPY SNACK IN 1853 TO ANNOY A FINICKY DINER.", a: "POTATO CHIPS" },
+        { val: 800, q: "NAMED AFTER A 16TH-CENTURY FRENCH DIPLOMAT WHO INTRODUCED TOBACCO TO FRANCE, THIS ADDICTIVE CHEMICAL IS FOUND IN NIGHTSHADE PLANTS.", a: "NICOTINE" },
+        { val: 1000, q: "THESE DESSERT FAVORITES WERE CREATED BY ACCIDENT AT THE TOLL HOUSE INN WHEN RUTH WAKEFIELD EXPECTED THE CHUNKS TO MELT COMPLETELY.", a: "CHOCOLATE CHIP COOKIES" }
+      ]},
+      { name: "SYMBOLS & COLORS", clues: [
+        { val: 200, q: "BEFORE IT WAS USED FOR SOCIAL MEDIA HASHTAGS, THIS TIC-TAC-TOE-SHAPED SYMBOL STOOD FOR A UNIT OF WEIGHT ON GROCERY SCALES.", a: "THE POUND SIGN / HASHTAG (#)" },
+        { val: 400, q: "SPINNING OUTSIDE HAIRCUTTING SHOPS, THIS RED, WHITE, AND BLUE STRIPED CYLINDER DATES BACK TO WHEN BARBERS ALSO PERFORMED BLOODLETTING.", a: "THE BARBER POLE" },
+        { val: 600, q: "THIS TWO-COLOR PATTERNED FLAG IS WAVED AT THE FINISH LINE OF AUTO RACES, ORIGINATING FROM 19TH-CENTURY HORSE AND BIKE RACES.", a: "THE CHECKERED FLAG" },
+        { val: 800, q: "ORIGINALLY COINING A TERM FOR TIRED OVERNIGHT PASSENGERS ARRIVING AT DAWN, THIS AVIATION PHRASE PAIRS A COLOR WITH A FACIAL FEATURE.", a: "THE RED-EYE FLIGHT" },
+        { val: 1000, q: "ORIGINALLY REPRESENTING THE MARK OF AN ILLITERATE PERSON WHO KISSED A DOCUMENT TO PROVE HONESTY, THIS PAIR OF LETTERS NOW ENDS AFFECTIONATE MESSAGES.", a: "XO" }
+      ]}
+    ]
+  };
+
+  // ================= STATE VARIABLES =================
+  let isPaused = false;
+  let autoPlay = true;
+  let stepIndex = 0;
+  let usedTiles = new Set();
+  let activeCat = 0;
+  let activeRow = 0;
+  let dailyDoubleTile = { c: 1, r: 2 };
+  let commentPromptShown = false;
+
+  let activeSeqCallback = null;
+  let seqDeadline = 0;
+  let seqRemaining = 0;
+  let sequenceTimer = null;
+
+  let clockInterval = null;
+  let clockElapsedPaused = 0;
+  let bounceInterval = null;
+  let bounceRemainingCount = 0;
+  let bounceTarget = null;
+
+  let subPopupTimer = null;
+  let uiHideTimer = null;
+
+  // ================= YOUTUBE CHAPTER TIMELINE & DRAG SCRUBBER =================
+  let clueOrder = [];
+  let chapters = [];
+  let totalEpisodeSec = 0;
+  let currentChapterIdx = 0;
+  let chapterElapsedSec = 0;
+  let isDraggingScrubber = false;
+
+  function formatMMSS(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const mins = Math.floor(s / 60);
+    const secs = s % 60;
+    return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+  }
+
+  function buildEpisodeChapters() {
+    clueOrder = [];
+    for (let c = 0; c < 6; c++) {
+      for (let r = 0; r < 5; r++) {
+        clueOrder.push({ c, r });
+      }
+    }
+    for (let i = clueOrder.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [clueOrder[i], clueOrder[j]] = [clueOrder[j], clueOrder[i]];
+    }
+
+    chapters = [
+      {
+        type: 'intro',
+        introIdx: 0,
+        title: 'Intro',
+        kicker: 'JEOPARDY TRIVIA',
+        preview: gameData.title,
+        dur: 8
+      },
+      {
+        type: 'intro',
+        introIdx: 3,
+        title: 'The Game Board',
+        kicker: '30 CLUES • 6 CATEGORIES',
+        preview: gameData.categories.map(cat => cat.name).join(' • '),
+        dur: 5
+      },
+      {
+        type: 'intro',
+        introIdx: 4,
+        title: 'Categories',
+        kicker: "TODAY'S CATEGORIES",
+        preview: gameData.categories.map(cat => cat.name).join(' • '),
+        dur: 16
+      },
+      {
+        type: 'intro',
+        introIdx: 11,
+        title: "Let's Play!",
+        kicker: 'FUN FACTORY TRIVIA',
+        preview: 'PICK A CATEGORY & START PLAYING!',
+        dur: 5
+      }
+    ];
+
+    clueOrder.forEach((item, idx) => {
+      const catObj = gameData.categories[item.c];
+      const clueObj = catObj.clues[item.r];
+      const isDD = (item.c === dailyDoubleTile.c && item.r === dailyDoubleTile.r);
+      const effVal = isDD ? clueObj.val * 2 : clueObj.val;
+      chapters.push({
+        type: 'clue',
+        clueSeqIdx: idx,
+        c: item.c,
+        r: item.r,
+        title: `${catObj.name} • $${effVal}`,
+        kicker: isDD ? `DAILY DOUBLE • ${catObj.name} • $${effVal}` : `${catObj.name} • $${effVal}`,
+        preview: clueObj.q,
+        dur: 24
+      });
+    });
+
+    chapters.push({
+      type: 'finale',
+      title: 'Final Scores & Wrap-Up',
+      kicker: 'FUN FACTORY TRIVIA',
+      preview: 'THANKS FOR PLAYING! DROP YOUR CATEGORY IDEAS BELOW!',
+      dur: 10
+    });
+
+    let acc = 0;
+    chapters.forEach((ch) => {
+      ch.startSec = acc;
+      acc += ch.dur;
+      ch.endSec = acc;
+    });
+    totalEpisodeSec = acc;
+
+    const segContainer = document.getElementById('yt-chapter-segments');
+    if (segContainer) {
+      segContainer.innerHTML = '';
+      chapters.forEach((ch, idx) => {
+        const seg = document.createElement('div');
+        seg.className = 'yt-seg';
+        seg.dataset.idx = idx;
+        seg.style.flex = `${ch.dur} 1 0%`;
+        const fill = document.createElement('div');
+        fill.className = 'yt-seg-fill';
+        seg.appendChild(fill);
+        segContainer.appendChild(seg);
+      });
+    }
+    syncTimelineUI();
+  }
+
+  function setCurrentChapterByIntro(introIdx) {
+    if (introIdx <= 2) currentChapterIdx = 0;
+    else if (introIdx === 3) currentChapterIdx = 1;
+    else if (introIdx >= 4 && introIdx <= 10) currentChapterIdx = 2;
+    else currentChapterIdx = 3;
+    chapterElapsedSec = 0;
+    syncTimelineUI();
+  }
+
+  function setCurrentChapterByClue(c, r) {
+    const found = chapters.findIndex(ch => ch.type === 'clue' && ch.c === c && ch.r === r);
+    if (found !== -1) {
+      currentChapterIdx = found;
+      chapterElapsedSec = 0;
+      syncTimelineUI();
+    }
+  }
+
+  function setCurrentChapterFinale() {
+    currentChapterIdx = chapters.length - 1;
+    chapterElapsedSec = 0;
+    syncTimelineUI();
+  }
+
+  function syncTimelineUI(overrideGlobalSec = null) {
+    const ch = chapters[currentChapterIdx] || chapters[0];
+    if (!ch) return;
+
+    const globalSec = overrideGlobalSec !== null
+      ? Math.max(0, Math.min(totalEpisodeSec, overrideGlobalSec))
+      : Math.min(ch.endSec - 0.1, ch.startSec + chapterElapsedSec);
+
+    const timeEl = document.getElementById('yt-time-display');
+    if (timeEl) timeEl.textContent = `${formatMMSS(globalSec)} / ${formatMMSS(totalEpisodeSec)}`;
+
+    const pillLabel = document.getElementById('yt-chapter-label');
+    if (pillLabel) pillLabel.textContent = ch.title;
+
+    const knob = document.getElementById('yt-scrubber-knob');
+    if (knob && totalEpisodeSec > 0) {
+      knob.style.left = `${(globalSec / totalEpisodeSec) * 100}%`;
+    }
+
+    const segEls = document.querySelectorAll('.yt-seg');
+    segEls.forEach((seg, idx) => {
+      const segCh = chapters[idx];
+      const fill = seg.querySelector('.yt-seg-fill');
+      if (!fill || !segCh) return;
+      if (globalSec >= segCh.endSec) {
+        fill.style.width = '100%';
+      } else if (globalSec <= segCh.startSec) {
+        fill.style.width = '0%';
+      } else {
+        const pct = ((globalSec - segCh.startSec) / segCh.dur) * 100;
+        fill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+      }
+    });
+  }
+
+  setInterval(() => {
+    if (!isPaused && !isDraggingScrubber && chapters.length > 0) {
+      const ch = chapters[currentChapterIdx];
+      if (ch && chapterElapsedSec < ch.dur - 0.5) {
+        chapterElapsedSec += 0.25;
+        syncTimelineUI();
+      }
+    }
+  }, 250);
+
+  function jumpToChapter(targetIdx, localOffsetSec = 0) {
+    const idx = Math.max(0, Math.min(chapters.length - 1, targetIdx));
+    const ch = chapters[idx];
+    if (!ch) return;
+
+    ensureAudio();
+    if (isPaused) togglePause(false);
+    clearScheduledStep();
+    clearInterval(clockInterval);
+    clearInterval(bounceInterval);
+    hideSubscribePopup();
+    speechQueueToken++;
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    setMusicDucked(false);
+    document.getElementById('clock-wrapper').classList.remove('visible', 'clock-ringing');
+
+    currentChapterIdx = idx;
+    chapterElapsedSec = Math.max(0, Math.min(ch.dur - 0.5, localOffsetSec));
+
+    if (ch.type === 'intro') {
+      usedTiles.clear();
+      commentPromptShown = false;
+      runIntroStep(ch.introIdx);
+    } else if (ch.type === 'clue') {
+      stepIndex = introSteps.length - 1;
+      usedTiles.clear();
+      for (let i = 0; i < ch.clueSeqIdx; i++) {
+        usedTiles.add(`${clueOrder[i].c}-${clueOrder[i].r}`);
+      }
+      showScreen('screen-board');
+      buildBoard(false);
+      selectTile(ch.c, ch.r);
+    } else {
+      stepIndex = introSteps.length - 1;
+      for (let c = 0; c < 6; c++) {
+        for (let r = 0; r < 5; r++) usedTiles.add(`${c}-${r}`);
+      }
+      showFinaleScreen();
+    }
+    syncTimelineUI();
+  }
+
+  // Click & Drag Scrubber Events + Cursor-Aligned, Viewport-Clamped Thumbnail Preview
+  const scrubberContainer = document.getElementById('yt-scrubber-container');
+  const scrubPreview = document.getElementById('yt-scrub-preview');
+  const previewKicker = document.getElementById('yt-preview-kicker');
+  const previewBody = document.getElementById('yt-preview-body');
+  const previewTime = document.getElementById('yt-preview-time');
+  const previewTitle = document.getElementById('yt-preview-title');
+
+  function getScrubInfoFromClientX(clientX) {
+    const rect = scrubberContainer.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    const hoverSec = ratio * totalEpisodeSec;
+    let foundIdx = chapters.findIndex(ch => hoverSec >= ch.startSec && hoverSec < ch.endSec);
+    if (foundIdx === -1) foundIdx = chapters.length - 1;
+    return { ratio, hoverSec, chIdx: foundIdx, ch: chapters[foundIdx], rect };
+  }
+
+  function updateScrubHoverUI(clientX) {
+    if (!chapters.length) return;
+    const { ratio, hoverSec, chIdx, ch, rect } = getScrubInfoFromClientX(clientX);
+
+    document.querySelectorAll('.yt-seg').forEach((seg, idx) => {
+      seg.classList.toggle('hovered-seg', idx === chIdx);
+    });
+
+    previewKicker.textContent = ch.kicker;
+    previewBody.textContent = ch.preview;
+    previewTime.textContent = formatMMSS(hoverSec);
+    previewTitle.textContent = ch.title;
+
+    scrubPreview.classList.add('visible');
+
+    const unscaledBarWidth = scrubberContainer.offsetWidth || (rect.width * currentTextZoom);
+    const actualWidth = scrubPreview.offsetWidth || 170;
+    const halfW = actualWidth / 2;
+    const rawLeft = ratio * unscaledBarWidth - halfW;
+    const maxLeft = Math.max(0, unscaledBarWidth - actualWidth);
+    const clampedLeft = Math.max(0, Math.min(maxLeft, rawLeft));
+    scrubPreview.style.left = `${clampedLeft}px`;
+
+    if (isDraggingScrubber) {
+      syncTimelineUI(hoverSec);
+    }
+  }
+
+  scrubberContainer.addEventListener('mousemove', (e) => {
+    updateScrubHoverUI(e.clientX);
+  });
+
+  scrubberContainer.addEventListener('mouseleave', () => {
+    if (!isDraggingScrubber) {
+      scrubPreview.classList.remove('visible');
+      document.querySelectorAll('.yt-seg').forEach(seg => seg.classList.remove('hovered-seg'));
+    }
+  });
+
+  scrubberContainer.addEventListener('mousedown', (e) => {
+    e.stopPropagation();
+    isDraggingScrubber = true;
+    scrubberContainer.classList.add('dragging');
+    updateScrubHoverUI(e.clientX);
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (isDraggingScrubber) {
+      updateScrubHoverUI(e.clientX);
+    }
+  });
+
+  window.addEventListener('mouseup', (e) => {
+    if (!isDraggingScrubber) return;
+    isDraggingScrubber = false;
+    scrubberContainer.classList.remove('dragging');
+    scrubPreview.classList.remove('visible');
+    document.querySelectorAll('.yt-seg').forEach(seg => seg.classList.remove('hovered-seg'));
+    const { hoverSec, chIdx, ch } = getScrubInfoFromClientX(e.clientX);
+    jumpToChapter(chIdx, hoverSec - ch.startSec);
+  });
+
+  // ================= UI AUTO-HIDE (BOTTOM BAR ONLY; TOP HEADER ALWAYS VISIBLE) =================
+  function showControlsTemporarily() {
+    document.body.classList.remove('hide-ui');
+    clearTimeout(uiHideTimer);
+    const settingsOpen = document.getElementById('yt-settings-popover').classList.contains('open');
+    if (!isPaused && !settingsOpen && !isDraggingScrubber) {
+      uiHideTimer = setTimeout(() => {
+        document.body.classList.add('hide-ui');
+      }, 3600);
+    }
+  }
+  window.addEventListener('mousemove', showControlsTemporarily);
+  window.addEventListener('mousedown', showControlsTemporarily);
+  showControlsTemporarily();
+
+  // ================= YOUTUBE CENTER BEZEL ANIMATION =================
+  function triggerCenterBezel(pausedState) {
+    const bezel = document.getElementById('yt-center-bezel');
+    const icon = document.getElementById('yt-bezel-icon');
+    if (!bezel || !icon) return;
+
+    icon.innerHTML = pausedState
+      ? `<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"></path>`
+      : `<path d="M8 5v14l11-7z"></path>`;
+
+    bezel.classList.remove('animate-bezel');
+    void bezel.offsetWidth;
+    bezel.classList.add('animate-bezel');
+  }
+
+  // ================= POP-UP BANNER HELPER =================
+  function showBannerPopup(mode = 'subscribe', durationMs = 4600, playChime = true) {
+    const popup = document.getElementById('yt-sub-popup');
+    const pill1 = document.getElementById('popup-pill-1');
+    const copy = document.getElementById('popup-copy');
+    const pill2 = document.getElementById('popup-pill-2');
+    if (!popup) return;
+
+    if (mode === 'comment') {
+      pill1.className = 'yt-pill-btn yt-comment-pill';
+      pill1.innerHTML = '💬 YOUR TURN';
+      copy.textContent = 'What trivia category should we play next?';
+      pill2.className = 'yt-pill-btn yt-like-pill';
+      pill2.innerHTML = 'DROP IT IN THE COMMENTS!';
+    } else {
+      pill1.className = 'yt-pill-btn yt-like-pill';
+      pill1.innerHTML = '👍 LIKE';
+      copy.textContent = 'Enjoying Fun Factory Trivia?';
+      pill2.className = 'yt-pill-btn yt-sub-pill';
+      pill2.innerHTML = 'SUBSCRIBE <span class="yt-bell-icon">🔔</span>';
+    }
+
+    clearTimeout(subPopupTimer);
+    popup.classList.add('show');
+    if (playChime) playSubNotificationSfx();
+    subPopupTimer = setTimeout(() => {
+      popup.classList.remove('show');
+    }, durationMs);
+  }
+
+  function hideSubscribePopup() {
+    clearTimeout(subPopupTimer);
+    const popup = document.getElementById('yt-sub-popup');
+    if (popup) popup.classList.remove('show');
+  }
+
+  // ================= MODERN STUDIO AUDIO, MUSIC & SFX ENGINE =================
+  let audioCtx = null;
+  let musicMasterGain = null;
+  let musicDuckGain = null;
+  let sfxMasterGain = null;
+  let masterCompressor = null;
+  let delayNode = null;
+  let delayFeedback = null;
+  let delayWet = null;
+  let reverbNode = null;
+  let reverbGain = null;
+
+  let musicEnabled = true;
+  let sfxEnabled = true;
+  let voiceEnabled = true;
+
+  let musicSliderPos = 65;
+  let prevMusicSliderPos = 65;
+
+  let sfxSliderPos = 80;
+  let prevSfxSliderPos = 80;
+
+  let voiceSliderPos = 100;
+  let prevVoiceSliderPos = 100;
+
+  let activeMusicTimer = null;
+  let currentMusicMode = null;
+
+  function buildImpulseResponse(ctx, duration = 1.15, decay = 3.2) {
+    const rate = ctx.sampleRate;
+    const length = Math.floor(rate * duration);
+    const impulse = ctx.createBuffer(2, length, rate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = impulse.getChannelData(ch);
+      for (let i = 0; i < length; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+      }
+    }
+    return impulse;
+  }
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      audioCtx = new AudioContextClass();
+
+      masterCompressor = audioCtx.createDynamicsCompressor();
+      masterCompressor.threshold.setValueAtTime(-14, audioCtx.currentTime);
+      masterCompressor.knee.setValueAtTime(10, audioCtx.currentTime);
+      masterCompressor.ratio.setValueAtTime(5, audioCtx.currentTime);
+      masterCompressor.attack.setValueAtTime(0.003, audioCtx.currentTime);
+      masterCompressor.release.setValueAtTime(0.16, audioCtx.currentTime);
+      masterCompressor.connect(audioCtx.destination);
+
+      reverbNode = audioCtx.createConvolver();
+      reverbNode.buffer = buildImpulseResponse(audioCtx, 1.15, 3.2);
+      reverbGain = audioCtx.createGain();
+      reverbGain.gain.setValueAtTime(0.19, audioCtx.currentTime);
+      reverbNode.connect(reverbGain);
+      reverbGain.connect(masterCompressor);
+
+      delayNode = audioCtx.createDelay(1.0);
+      delayNode.delayTime.setValueAtTime(0.225, audioCtx.currentTime);
+      delayFeedback = audioCtx.createGain();
+      delayFeedback.gain.setValueAtTime(0.24, audioCtx.currentTime);
+      delayWet = audioCtx.createGain();
+      delayWet.gain.setValueAtTime(0.15, audioCtx.currentTime);
+      delayNode.connect(delayFeedback);
+      delayFeedback.connect(delayNode);
+      delayNode.connect(delayWet);
+      delayWet.connect(masterCompressor);
+
+      musicDuckGain = audioCtx.createGain();
+      musicDuckGain.gain.setValueAtTime(1.0, audioCtx.currentTime);
+
+      musicMasterGain = audioCtx.createGain();
+      musicMasterGain.gain.setValueAtTime(musicEnabled ? sliderToAudioGain(musicSliderPos) : 0, audioCtx.currentTime);
+      musicMasterGain.connect(musicDuckGain);
+      musicDuckGain.connect(masterCompressor);
+      musicDuckGain.connect(reverbNode);
+      musicDuckGain.connect(delayNode);
+
+      sfxMasterGain = audioCtx.createGain();
+      sfxMasterGain.gain.setValueAtTime(sfxEnabled ? sliderToAudioGain(sfxSliderPos) : 0, audioCtx.currentTime);
+      sfxMasterGain.connect(masterCompressor);
+      sfxMasterGain.connect(reverbNode);
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+
+  function setMusicDucked(ducked) {
+    if (!audioCtx || !musicDuckGain) return;
+    const now = audioCtx.currentTime;
+    musicDuckGain.gain.cancelScheduledValues(now);
+    musicDuckGain.gain.setTargetAtTime(ducked ? 0.45 : 1.0, now, 0.12);
+  }
+
+  function renderAudioIcons() {
+    const musicIcon = document.getElementById('icon-music');
+    const sfxIcon = document.getElementById('icon-sfx');
+    const voiceIcon = document.getElementById('icon-voice');
+
+    if (musicIcon) {
+      musicIcon.innerHTML = musicEnabled
+        ? `<path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"></path>`
+        : `<path d="M10 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h3V3h-5zm10.5 7.5L19 9l-2 2-2-2-1.5 1.5 2 2-2 2L15 16l2-2 2 2 1.5-1.5-2-2 2-2z"></path>`;
+    }
+    if (sfxIcon) {
+      sfxIcon.innerHTML = sfxEnabled
+        ? `<path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"></path>`
+        : `<path d="M10 22c1.1 0 2-.9 2-2H8c0 1.1.89 2 2 2zm5-6v-5c0-2.61-1.3-4.88-3.5-5.82V4c0-.83-.67-1.5-1.5-1.5S8.5 3.17 8.5 4v1.18C6.3 6.12 5 8.39 5 11v5l-2 2v1h14v-1l-2-2zm7-5.5L20.5 9l-2 2-2-2-1.5 1.5 2 2-2 2L16.5 16l2-2 2 2 1.5-1.5-2-2 2-2z"></path>`;
+    }
+    if (voiceIcon) {
+      voiceIcon.innerHTML = voiceEnabled
+        ? `<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"></path>`
+        : `<path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"></path>`;
+    }
+  }
+
+  function syncAudioUiState(btnEl, sliderEl, valEl, isOn, sliderPos) {
+    btnEl.classList.toggle('is-off', !isOn);
+    const pct = isOn ? Math.round(sliderPos) : 0;
+    if (sliderEl) sliderEl.value = pct;
+    if (valEl) valEl.textContent = `${pct}%`;
+    renderAudioIcons();
+  }
+
+  function toggleMusic() {
+    ensureAudio();
+    const btn = document.getElementById('btn-music');
+    const slider = document.getElementById('vol-music');
+    const valEl = document.getElementById('val-music');
+
+    if (musicEnabled) {
+      if (musicSliderPos > 0) prevMusicSliderPos = musicSliderPos;
+      musicEnabled = false;
+      musicSliderPos = 0;
+      stopMusicLoop(false);
+    } else {
+      musicEnabled = true;
+      musicSliderPos = prevMusicSliderPos > 0 ? prevMusicSliderPos : 65;
+      if (!isPaused) resumeAppropriateMusic();
+    }
+
+    if (musicMasterGain && audioCtx) {
+      musicMasterGain.gain.setTargetAtTime(musicEnabled ? sliderToAudioGain(musicSliderPos) : 0, audioCtx.currentTime, 0.02);
+    }
+    syncAudioUiState(btn, slider, valEl, musicEnabled, musicSliderPos);
+  }
+
+  function updateMusicVolume(val) {
+    ensureAudio();
+    const btn = document.getElementById('btn-music');
+    const slider = document.getElementById('vol-music');
+    const valEl = document.getElementById('val-music');
+    const num = Math.max(0, Math.min(100, Number(val)));
+
+    if (num === 0) {
+      musicEnabled = false;
+      musicSliderPos = 0;
+      stopMusicLoop(false);
+    } else {
+      const wasOff = !musicEnabled;
+      musicEnabled = true;
+      musicSliderPos = num;
+      prevMusicSliderPos = num;
+      if (wasOff && !isPaused) resumeAppropriateMusic();
+    }
+
+    if (musicMasterGain && audioCtx) {
+      musicMasterGain.gain.setTargetAtTime(musicEnabled ? sliderToAudioGain(musicSliderPos) : 0, audioCtx.currentTime, 0.02);
+    }
+    syncAudioUiState(btn, slider, valEl, musicEnabled, musicSliderPos);
+  }
+
+  function toggleSfx() {
+    ensureAudio();
+    const btn = document.getElementById('btn-sfx');
+    const slider = document.getElementById('vol-sfx');
+    const valEl = document.getElementById('val-sfx');
+
+    if (sfxEnabled) {
+      if (sfxSliderPos > 0) prevSfxSliderPos = sfxSliderPos;
+      sfxEnabled = false;
+      sfxSliderPos = 0;
+    } else {
+      sfxEnabled = true;
+      sfxSliderPos = prevSfxSliderPos > 0 ? prevSfxSliderPos : 80;
+    }
+
+    if (sfxMasterGain && audioCtx) {
+      sfxMasterGain.gain.setTargetAtTime(sfxEnabled ? sliderToAudioGain(sfxSliderPos) : 0, audioCtx.currentTime, 0.02);
+    }
+    syncAudioUiState(btn, slider, valEl, sfxEnabled, sfxSliderPos);
+    if (sfxEnabled) playBoardSelectChime();
+  }
+
+  function updateSfxVolume(val) {
+    ensureAudio();
+    const btn = document.getElementById('btn-sfx');
+    const slider = document.getElementById('vol-sfx');
+    const valEl = document.getElementById('val-sfx');
+    const num = Math.max(0, Math.min(100, Number(val)));
+
+    if (num === 0) {
+      sfxEnabled = false;
+      sfxSliderPos = 0;
+    } else {
+      sfxEnabled = true;
+      sfxSliderPos = num;
+      prevSfxSliderPos = num;
+    }
+
+    if (sfxMasterGain && audioCtx) {
+      sfxMasterGain.gain.setTargetAtTime(sfxEnabled ? sliderToAudioGain(sfxSliderPos) : 0, audioCtx.currentTime, 0.02);
+    }
+    syncAudioUiState(btn, slider, valEl, sfxEnabled, sfxSliderPos);
+  }
+
+  function toggleVoice() {
+    const btn = document.getElementById('btn-voice');
+    const slider = document.getElementById('vol-voice');
+    const valEl = document.getElementById('val-voice');
+
+    if (voiceEnabled) {
+      if (voiceSliderPos > 0) prevVoiceSliderPos = voiceSliderPos;
+      voiceEnabled = false;
+      voiceSliderPos = 0;
+      if ('speechSynthesis' in window) {
+        speechQueueToken++;
+        window.speechSynthesis.cancel();
+        setMusicDucked(false);
+      }
+    } else {
+      voiceEnabled = true;
+      voiceSliderPos = prevVoiceSliderPos > 0 ? prevVoiceSliderPos : 100;
+    }
+
+    syncAudioUiState(btn, slider, valEl, voiceEnabled, voiceSliderPos);
+  }
+
+  function updateVoiceVolume(val) {
+    const btn = document.getElementById('btn-voice');
+    const slider = document.getElementById('vol-voice');
+    const valEl = document.getElementById('val-voice');
+    const num = Math.max(0, Math.min(100, Number(val)));
+
+    if (num === 0) {
+      voiceEnabled = false;
+      voiceSliderPos = 0;
+      if ('speechSynthesis' in window) {
+        speechQueueToken++;
+        window.speechSynthesis.cancel();
+        setMusicDucked(false);
+      }
+    } else {
+      voiceEnabled = true;
+      voiceSliderPos = num;
+      prevVoiceSliderPos = num;
+    }
+
+    syncAudioUiState(btn, slider, valEl, voiceEnabled, voiceSliderPos);
+  }
+
+  // ---- MODERN SYNTH & DRUM INSTRUMENTS ----
+  function playModernChordVoice(freq, startTime, duration, gainVal = 0.065, cutoff = 2100, dest = musicMasterGain) {
+    if (!audioCtx || !dest || !freq) return;
+    const osc1 = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const osc3 = audioCtx.createOscillator();
+    const filter = audioCtx.createBiquadFilter();
+    const gain = audioCtx.createGain();
+
+    osc1.type = 'triangle';
+    osc2.type = 'sawtooth';
+    osc3.type = 'sine';
+
+    osc1.frequency.setValueAtTime(freq, startTime);
+    osc2.frequency.setValueAtTime(freq * 1.004, startTime);
+    osc3.frequency.setValueAtTime(freq * 0.996, startTime);
+
+    const sawMix = audioCtx.createGain();
+    sawMix.gain.setValueAtTime(0.22, startTime);
+
+    filter.type = 'lowpass';
+    filter.Q.setValueAtTime(2.2, startTime);
+    filter.frequency.setValueAtTime(cutoff * 0.35, startTime);
+    filter.frequency.exponentialRampToValueAtTime(cutoff, startTime + 0.025);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(260, cutoff * 0.3), startTime + duration);
+
+    gain.gain.setValueAtTime(0.0001, startTime);
+    gain.gain.linearRampToValueAtTime(gainVal, startTime + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration + 0.04);
+
+    osc1.connect(filter);
+    osc2.connect(sawMix);
+    sawMix.connect(filter);
+    osc3.connect(filter);
+    filter.connect(gain);
+    gain.connect(dest);
+
+    osc1.start(startTime);
+    osc2.start(startTime);
+    osc3.start(startTime);
+    osc1.stop(startTime + duration + 0.06);
+    osc2.stop(startTime + duration + 0.06);
+    osc3.stop(startTime + duration + 0.06);
+  }
+
+  function playModernBass(freq, startTime, duration = 0.24, gainVal = 0.21, dest = musicMasterGain) {
+    if (!audioCtx || !dest || !freq) return;
+    const osc = audioCtx.createOscillator();
+    const sub = audioCtx.createOscillator();
+    const filter = audioCtx.createBiquadFilter();
+    const gain = audioCtx.createGain();
+
+    osc.type = 'sawtooth';
+    sub.type = 'sine';
+    osc.frequency.setValueAtTime(freq, startTime);
+    sub.frequency.setValueAtTime(freq, startTime);
+
+    const oscMix = audioCtx.createGain();
+    oscMix.gain.setValueAtTime(0.45, startTime);
+
+    filter.type = 'lowpass';
+    filter.Q.setValueAtTime(3.0, startTime);
+    filter.frequency.setValueAtTime(1150, startTime);
+    filter.frequency.exponentialRampToValueAtTime(140, startTime + duration);
+
+    gain.gain.setValueAtTime(0.0001, startTime);
+    gain.gain.linearRampToValueAtTime(gainVal, startTime + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+    osc.connect(oscMix);
+    oscMix.connect(filter);
+    sub.connect(filter);
+    filter.connect(gain);
+    gain.connect(dest);
+
+    osc.start(startTime);
+    sub.start(startTime);
+    osc.stop(startTime + duration + 0.03);
+    sub.stop(startTime + duration + 0.03);
+  }
+
+  function playGlassPluck(freq, startTime, duration = 0.34, gainVal = 0.14, dest = musicMasterGain) {
+    if (!audioCtx || !dest || !freq) return;
+    const carrier = audioCtx.createOscillator();
+    const harmonic = audioCtx.createOscillator();
+    const harmGain = audioCtx.createGain();
+    const gain = audioCtx.createGain();
+
+    carrier.type = 'sine';
+    carrier.frequency.setValueAtTime(freq, startTime);
+
+    harmonic.type = 'triangle';
+    harmonic.frequency.setValueAtTime(freq * 3, startTime);
+
+    harmGain.gain.setValueAtTime(gainVal * 0.32, startTime);
+    harmGain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.055);
+
+    gain.gain.setValueAtTime(0.0001, startTime);
+    gain.gain.linearRampToValueAtTime(gainVal, startTime + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+    harmonic.connect(harmGain);
+    harmGain.connect(gain);
+    carrier.connect(gain);
+    gain.connect(dest);
+
+    carrier.start(startTime);
+    harmonic.start(startTime);
+    carrier.stop(startTime + duration + 0.03);
+    harmonic.stop(startTime + duration + 0.03);
+  }
+
+  function playStudioDrum(type, startTime, gainVal = 0.14, dest = musicMasterGain) {
+    if (!audioCtx || !dest) return;
+    if (type === 'kick') {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(135, startTime);
+      osc.frequency.exponentialRampToValueAtTime(42, startTime + 0.09);
+      gain.gain.setValueAtTime(gainVal * 1.35, startTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.16);
+      osc.connect(gain);
+      gain.connect(dest);
+      osc.start(startTime);
+      osc.stop(startTime + 0.17);
+    } else if (type === 'snare') {
+      const len = Math.floor(audioCtx.sampleRate * 0.11);
+      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.32));
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buf;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1850, startTime);
+      filter.Q.setValueAtTime(0.9, startTime);
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(gainVal * 0.75, startTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.11);
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(dest);
+      noise.start(startTime);
+    } else {
+      const isOpen = type === 'openhat';
+      const dur = isOpen ? 0.12 : 0.035;
+      const len = Math.floor(audioCtx.sampleRate * dur);
+      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.35));
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buf;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'highpass';
+      filter.frequency.setValueAtTime(7200, startTime);
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(gainVal * 0.32, startTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(dest);
+      noise.start(startTime);
+    }
+  }
+
+  // ---- MODERN SOUND EFFECTS (SFX) ----
+  function playTilePopSfx(step = 0) {
+    if (!sfxEnabled) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    const pentatonic = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66];
+    playGlassPluck(pentatonic[step % pentatonic.length], now, 0.16, 0.09, sfxMasterGain);
+  }
+
+  function playRouletteStepSfx(step = 0) {
+    if (!sfxEnabled) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    playGlassPluck(520 + step * 28, now, 0.08, 0.11, sfxMasterGain);
+  }
+
+  function playBoardSelectChime() {
+    if (!sfxEnabled) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    playStudioDrum('kick', now, 0.16, sfxMasterGain);
+    const notes = [523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98];
+    notes.forEach((freq, idx) => {
+      playGlassPluck(freq, now + idx * 0.036, 0.55, 0.14, sfxMasterGain);
+    });
+  }
+
+  function playDailyDoubleSfx() {
+    if (!sfxEnabled) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+
+    playStudioDrum('kick', now, 0.22, sfxMasterGain);
+    for (let i = 0; i < 4; i++) {
+      const t = now + i * 0.11;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(1650 - i * 120, t);
+      osc.frequency.exponentialRampToValueAtTime(280, t + 0.095);
+      gain.gain.setValueAtTime(0.14, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.10);
+      osc.connect(gain);
+      gain.connect(sfxMasterGain);
+      osc.start(t);
+      osc.stop(t + 0.11);
+    }
+
+    const fanfareTime = now + 0.44;
+    playStudioDrum('kick', fanfareTime, 0.20, sfxMasterGain);
+    playStudioDrum('snare', fanfareTime, 0.15, sfxMasterGain);
+    [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+      playModernChordVoice(freq, fanfareTime, 0.75, 0.13, 3400, sfxMasterGain);
+      playGlassPluck(freq * 2, fanfareTime + idx * 0.03, 0.70, 0.13, sfxMasterGain);
+    });
+  }
+
+  function playSubNotificationSfx() {
+    if (!sfxEnabled) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    playGlassPluck(880.00, now, 0.18, 0.13, sfxMasterGain);
+    playGlassPluck(1174.66, now + 0.08, 0.26, 0.14, sfxMasterGain);
+    playGlassPluck(1318.51, now + 0.16, 0.38, 0.14, sfxMasterGain);
+  }
+
+  function playCardFlipSfx() {
+    if (!sfxEnabled) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    const len = Math.floor(audioCtx.sampleRate * 0.22);
+    const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      const env = Math.sin((i / len) * Math.PI);
+      data[i] = (Math.random() * 2 - 1) * env;
+    }
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buf;
+
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.setValueAtTime(2.5, now);
+    filter.frequency.setValueAtTime(320, now);
+    filter.frequency.exponentialRampToValueAtTime(1600, now + 0.18);
+
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(sfxMasterGain);
+    noise.start(now);
+  }
+
+  function playTick(sec = 1) {
+    if (!sfxEnabled) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    const isFinalThree = sec >= 8;
+    playGlassPluck(isFinalThree ? 1318.51 : 987.77, now, 0.055, isFinalThree ? 0.15 : 0.10, sfxMasterGain);
+    if (isFinalThree) {
+      playGlassPluck(1760.00, now + 0.06, 0.05, 0.10, sfxMasterGain);
+    }
+  }
+
+  function playAlarmRing() {
+    if (!sfxEnabled) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    playStudioDrum('kick', now, 0.18, sfxMasterGain);
+    for (let i = 0; i < 3; i++) {
+      const t = now + i * 0.16;
+      playModernChordVoice(587.33, t, 0.14, 0.14, 2400, sfxMasterGain);
+      playModernChordVoice(440.00, t + 0.06, 0.18, 0.14, 2000, sfxMasterGain);
+    }
+  }
+
+  function playAnswerRevealSfx() {
+    if (!sfxEnabled) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    playStudioDrum('kick', now + 0.09, 0.13, sfxMasterGain);
+    playModernChordVoice(392.00, now, 0.14, 0.11, 2500, sfxMasterGain);
+    playModernChordVoice(523.25, now + 0.09, 0.48, 0.13, 3000, sfxMasterGain);
+    playModernChordVoice(659.25, now + 0.09, 0.48, 0.11, 3000, sfxMasterGain);
+    playGlassPluck(1046.50, now + 0.11, 0.65, 0.15, sfxMasterGain);
+    playGlassPluck(1318.51, now + 0.16, 0.65, 0.12, sfxMasterGain);
+  }
+
+  // ---- MODERN MULTI-LAYERED BACKGROUND MUSIC ----
+  function stopMusicLoop(clearMode = true) {
+    if (activeMusicTimer) {
+      clearInterval(activeMusicTimer);
+      activeMusicTimer = null;
+    }
+    if (clearMode) currentMusicMode = null;
+  }
+
+  function startThemeMusic() {
+    currentMusicMode = 'theme';
+    if (!musicEnabled || isPaused) return;
+    stopMusicLoop(false);
+
+    const melody = [
+      523.25, 0,      659.25, 783.99,  0,      880.00, 783.99, 659.25,
+      587.33, 0,      739.99, 880.00,  987.77, 0,      880.00, 783.99
+    ];
+    const bass = [
+      130.81, 130.81, 0,      164.81,  196.00, 0,      174.61, 164.81,
+      146.83, 146.83, 0,      196.00,  246.94, 0,      220.00, 196.00
+    ];
+    const chords = {
+      0:  [261.63, 329.63, 392.00, 493.88],
+      3:  [261.63, 329.63, 392.00, 493.88],
+      6:  [220.00, 261.63, 329.63, 392.00],
+      8:  [293.66, 349.23, 440.00, 523.25],
+      11: [293.66, 349.23, 440.00, 523.25],
+      14: [196.00, 246.94, 293.66, 349.23]
+    };
+
+    let step = 0;
+    const playStep = () => {
+      if (!musicEnabled || isPaused || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const idx = step % 16;
+
+      if (idx % 4 === 0) playStudioDrum('kick', now, 0.13, musicMasterGain);
+      if (idx === 4 || idx === 12) playStudioDrum('snare', now, 0.12, musicMasterGain);
+      playStudioDrum(idx % 4 === 2 ? 'openhat' : 'hat', now, 0.11, musicMasterGain);
+
+      if (chords[idx]) {
+        chords[idx].forEach(f => playModernChordVoice(f, now, 0.32, 0.042, 1950, musicMasterGain));
+      }
+      if (bass[idx] > 0) {
+        playModernBass(bass[idx], now, 0.21, 0.16, musicMasterGain);
+      }
+      if (melody[idx] > 0) {
+        playGlassPluck(melody[idx], now, 0.30, 0.10, musicMasterGain);
+      }
+      step++;
+    };
+
+    ensureAudio();
+    playStep();
+    activeMusicTimer = setInterval(playStep, 234);
+  }
+
+  function startThinkingMusic() {
+    currentMusicMode = 'think';
+    if (!musicEnabled || isPaused) return;
+    stopMusicLoop(false);
+
+    const melody = [
+      392.00, 523.25, 392.00, 329.63,
+      392.00, 523.25, 392.00, 0,
+      392.00, 523.25, 392.00, 523.25,
+      659.25, 587.33, 523.25, 493.88,
+      440.00, 466.16, 493.88, 523.25
+    ];
+    const bass = [
+      130.81, 0,      164.81, 196.00,
+      130.81, 0,      164.81, 146.83,
+      130.81, 0,      164.81, 196.00,
+      220.00, 196.00, 174.61, 164.81,
+      146.83, 155.56, 196.00, 130.81
+    ];
+    const pads = {
+      0:  [261.63, 329.63, 392.00, 493.88],
+      8:  [261.63, 329.63, 392.00, 493.88],
+      12: [220.00, 261.63, 329.63, 392.00],
+      16: [174.61, 220.00, 293.66, 349.23]
+    };
+
+    let step = 0;
+    const playStep = () => {
+      if (!musicEnabled || isPaused || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const idx = step % melody.length;
+
+      if (idx % 2 === 0) playStudioDrum('kick', now, 0.08, musicMasterGain);
+      playStudioDrum(idx % 2 === 1 ? 'openhat' : 'hat', now, 0.08, musicMasterGain);
+
+      if (pads[idx]) {
+        pads[idx].forEach(f => playModernChordVoice(f, now, 1.35, 0.036, 1350, musicMasterGain));
+      }
+      if (bass[idx] > 0) {
+        playModernBass(bass[idx], now, 0.36, 0.14, musicMasterGain);
+      }
+      if (melody[idx] > 0) {
+        playGlassPluck(melody[idx], now, 0.42, 0.13, musicMasterGain);
+      }
+      step++;
+    };
+
+    ensureAudio();
+    playStep();
+    activeMusicTimer = setInterval(playStep, 500);
+  }
+
+  function resumeAppropriateMusic() {
+    if (!musicEnabled || isPaused) return;
+    if (currentMusicMode === 'think') startThinkingMusic();
+    else if (currentMusicMode === 'theme') startThemeMusic();
+  }
+
+  // ================= NATURAL NEURAL VOICE ENGINE & SETTINGS LIST =================
+  let selectedVoice = null;
+  let speechQueueToken = 0;
+
+  function scoreVoiceNaturalness(v) {
+    const name = v.name.toLowerCase();
+    let score = 0;
+
+    if (name.includes('natural')) score += 120;
+    if (name.includes('online')) score += 60;
+    if (/\b(aria|guy|jenny|brian|emma|andrew|ava|steffan|sonia|ryan|libby|natasha|william|clara|liam)\b/.test(name)) score += 45;
+
+    if (name.includes('google us english') || name.includes('google uk english')) score += 85;
+    if (name.includes('enhanced') || name.includes('premium') || name.includes('siri')) score += 80;
+    if (/\b(samantha|daniel|karen|moira|tessa|serena|oliver|allison|tom|alex)\b/.test(name)) score += 50;
+
+    if (name.includes('espeak') || name.includes('festival') || name.includes('compact')) score -= 80;
+    if (/\b(david|zira|mark|hazel|george|susan)\b/.test(name) && !name.includes('natural')) score -= 15;
+
+    if (v.lang === 'en-US' || v.lang === 'en-CA') score += 10;
+    else if (v.lang.startsWith('en-')) score += 5;
+
+    return score;
+  }
+
+  function cleanVoiceLabel(v) {
+    const score = scoreVoiceNaturalness(v);
+    const isNeural = score >= 75;
+    const base = v.name
+      .replace(/Microsoft |Google |Apple /g, '')
+      .replace(/Online \(Natural\) - /g, '')
+      .replace(/\(Natural\)/g, '')
+      .trim();
+    return (isNeural ? '★ ' : '') + base;
+  }
+
+  function populateVoices() {
+    if (!('speechSynthesis' in window)) return;
+    const voices = window.speechSynthesis.getVoices();
+    const menu = document.getElementById('voice-dd-menu');
+    if (!voices.length || !menu) return;
+
+    const enVoices = voices.filter(v => v.lang.toLowerCase().startsWith('en'));
+    const list = (enVoices.length ? enVoices : voices)
+      .slice()
+      .sort((a, b) => scoreVoiceNaturalness(b) - scoreVoiceNaturalness(a));
+
+    if (!selectedVoice || !list.some(v => v.name === selectedVoice.name)) {
+      selectedVoice = list[0] || null;
+    }
+
+    menu.innerHTML = '';
+    list.forEach((v) => {
+      const item = document.createElement('div');
+      item.className = 'voice-dd-item' + (selectedVoice && selectedVoice.name === v.name ? ' selected' : '');
+
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'voice-dd-name';
+      nameSpan.textContent = cleanVoiceLabel(v);
+
+      const previewBtn = document.createElement('button');
+      previewBtn.type = 'button';
+      previewBtn.className = 'voice-preview-btn';
+      previewBtn.title = 'Preview voice';
+      previewBtn.innerHTML = `<svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>`;
+
+      previewBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        ensureAudio();
+        selectedVoice = v;
+        menu.querySelectorAll('.voice-dd-item').forEach(el => el.classList.remove('selected'));
+        item.classList.add('selected');
+        if (!voiceEnabled) toggleVoice();
+        speakText("Welcome to Fun Factory Trivia! Pick a category, and let's see what you know.");
+      });
+
+      item.addEventListener('click', () => {
+        selectedVoice = v;
+        menu.querySelectorAll('.voice-dd-item').forEach(el => el.classList.remove('selected'));
+        item.classList.add('selected');
+      });
+
+      item.appendChild(nameSpan);
+      item.appendChild(previewBtn);
+      menu.appendChild(item);
+    });
+  }
+
+  if ('speechSynthesis' in window) {
+    populateVoices();
+    window.speechSynthesis.onvoiceschanged = populateVoices;
+  }
+
+  function numberToWords(numStr) {
+    const n = parseInt(numStr, 10);
+    if (Number.isNaN(n)) return numStr;
+    const ones = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+    const teens = ['ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+    const tens = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+
+    if (n === 0) return 'zero';
+    if (n < 10) return ones[n];
+    if (n < 20) return teens[n - 10];
+    if (n < 100) {
+      return tens[Math.floor(n / 10)] + (n % 10 ? ' ' + ones[n % 10] : '');
+    }
+    if (n < 10000) {
+      const th = Math.floor(n / 1000);
+      const rem = n % 1000;
+      const h = Math.floor(rem / 100);
+      const tRem = rem % 100;
+      let out = '';
+      if (th) out += ones[th] + ' thousand';
+      if (h) out += (out ? ' ' : '') + ones[h] + ' hundred';
+      if (tRem) {
+        out += (out ? ' ' : '') + (tRem < 10 ? ones[tRem] : tRem < 20 ? teens[tRem - 10] : tens[Math.floor(tRem / 10)] + (tRem % 10 ? ' ' + ones[tRem % 10] : ''));
+      }
+      return out.trim();
+    }
+    return String(n);
+  }
+
+  function formatForNaturalSpeech(raw) {
+    let text = raw
+      .replace(/\$(\d[\d,]*)(?:\s*dollars?)?/gi, (_, digits) => numberToWords(digits.replace(/,/g, '')))
+      .replace(/\bdollars?\b/gi, '')
+      .replace(/•/g, '. ')
+      .replace(/\(#\)/g, '')
+      .replace(/\//g, ' or ')
+      .replace(/—/g, ', ')
+      .replace(/&/g, ' and ')
+      .replace(/[“”"]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    const acronyms = new Set(['USA', 'UK', 'TV', 'ID', 'DIY', 'CEO', 'NASA', 'FBI', 'CIA', 'DNA', 'AI', 'PC', 'CD', 'DVD', 'ATM', 'GPS', 'SPF', 'VIP']);
+    const words = text.split(' ').map((w, idx) => {
+      const bare = w.replace(/[^A-Za-z]/g, '');
+      if (acronyms.has(bare.toUpperCase())) return w.toUpperCase();
+      const lower = w.toLowerCase();
+      if (idx === 0) return lower.charAt(0).toUpperCase() + lower.slice(1);
+      return lower;
+    });
+
+    text = words.join(' ');
+    text = text.replace(/([.!?]\s+)([a-z])/g, (_, sep, ch) => sep + ch.toUpperCase());
+    return text;
+  }
+
+  function splitIntoNaturalPhrases(text) {
+    const rawParts = text.split(/(?<=[.!?])\s+|(?<=,)\s+/);
+    const merged = [];
+    for (const part of rawParts) {
+      const trimmed = part.trim();
+      if (!trimmed) continue;
+      if (merged.length > 0 && merged[merged.length - 1].length < 22) {
+        merged[merged.length - 1] += ' ' + trimmed;
+      } else {
+        merged.push(trimmed);
+      }
+    }
+    return merged.length ? merged : [text];
+  }
+
+  function speakText(text, onFinished = null, fallbackMinMs = 1800) {
+    const myToken = ++speechQueueToken;
+
+    if (!voiceEnabled || !('speechSynthesis' in window)) {
+      if (onFinished) scheduleStep(onFinished, fallbackMinMs);
+      return;
+    }
+
+    try {
+      window.speechSynthesis.cancel();
+    } catch (e) {}
+
+    const naturalText = formatForNaturalSpeech(text);
+    const phrases = splitIntoNaturalPhrases(naturalText);
+
+    setMusicDucked(true);
+
+    let done = false;
+    const finishOnce = () => {
+      if (done) return;
+      done = true;
+      setMusicDucked(false);
+      if (myToken === speechQueueToken && onFinished) {
+        onFinished();
+      }
+    };
+
+    let phraseIdx = 0;
+    const speakNextPhrase = () => {
+      if (myToken !== speechQueueToken || !voiceEnabled) {
+        setMusicDucked(false);
+        return;
+      }
+      if (phraseIdx >= phrases.length) {
+        finishOnce();
+        return;
+      }
+
+      const chunk = phrases[phraseIdx++];
+      const utter = new SpeechSynthesisUtterance(chunk);
+      if (selectedVoice) utter.voice = selectedVoice;
+
+      utter.rate = 0.98;
+      utter.pitch = 1.0;
+      utter.volume = sliderToVoiceGain(voiceSliderPos);
+
+      utter.onend = () => {
+        if (myToken !== speechQueueToken) return;
+        if (phraseIdx < phrases.length) {
+          setTimeout(() => {
+            if (!isPaused && myToken === speechQueueToken) speakNextPhrase();
+          }, 115);
+        } else {
+          finishOnce();
+        }
+      };
+
+      utter.onerror = () => finishOnce();
+
+      try {
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        finishOnce();
+      }
+    };
+
+    speakNextPhrase();
+
+    const estMs = Math.max(3200, naturalText.length * 95 + 1600);
+    setTimeout(() => {
+      if (!isPaused && myToken === speechQueueToken) finishOnce();
+    }, estMs);
+  }
+
+  // ================= VISUALS & INITIALIZATION =================
+  function buildHeroMiniBoard() {
+    const mini = document.getElementById('hero-mini-board');
+    if (!mini) return;
+    mini.innerHTML = '';
+    for (let c = 0; c < 6; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'mini-cell mini-cat';
+      cell.textContent = gameData.categories[c].name;
+      mini.appendChild(cell);
+    }
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 6; c++) {
+        const cell = document.createElement('div');
+        cell.className = 'mini-cell mini-val';
+        cell.textContent = `$${gameData.categories[c].clues[r].val}`;
+        mini.appendChild(cell);
+      }
+    }
+  }
+  buildHeroMiniBoard();
+
+  function pickRandomDailyDouble() {
+    const c = Math.floor(Math.random() * 6);
+    const r = 1 + Math.floor(Math.random() * 4);
+    dailyDoubleTile = { c, r };
+  }
+  pickRandomDailyDouble();
+  buildEpisodeChapters();
+
+  const bg = document.getElementById('cosmic-bg');
+  for (let i = 0; i < 14; i++) {
+    const s = document.createElement('div'); s.className = 'streak';
+    s.style.top = (Math.random() * 100) + 'vh'; s.style.left = (Math.random() * 60) + 'vw';
+    s.style.width = (25 + Math.random() * 45) + 'vw'; s.style.height = (3 + Math.random() * 10) + 'px';
+    s.style.animationDuration = (12 + Math.random() * 18) + 's'; s.style.animationDelay = (-Math.random() * 15) + 's';
+    bg.appendChild(s);
+  }
+  const canvas = document.getElementById('sparkle-canvas'), ctx = canvas.getContext('2d');
+  let particles = [];
+  function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+  window.addEventListener('resize', resizeCanvas); resizeCanvas();
+  for (let i = 0; i < 105; i++) particles.push({ x: Math.random()*canvas.width, y: Math.random()*canvas.height, r: 0.7+Math.random()*2.3, alpha: Math.random(), speed: 0.008+Math.random()*0.02 });
+  function animateSparkles() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (let p of particles) {
+      if (!isPaused) {
+        p.alpha += p.speed;
+        if (p.alpha > 1 || p.alpha < 0.1) p.speed *= -1;
+      }
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 255, 255, ${Math.max(0, Math.min(1, p.alpha))})`; ctx.fill();
+    }
+    requestAnimationFrame(animateSparkles);
+  }
+  animateSparkles();
+
+  // ================= PAUSABLE TIMER & GAME FLOW =================
+  function scheduleStep(fn, delayMs) {
+    clearTimeout(sequenceTimer);
+    activeSeqCallback = fn;
+    seqRemaining = delayMs;
+    if (!isPaused) {
+      seqDeadline = performance.now() + delayMs;
+      sequenceTimer = setTimeout(() => {
+        activeSeqCallback = null;
+        fn();
+      }, delayMs);
+    }
+  }
+
+  function clearScheduledStep() {
+    clearTimeout(sequenceTimer);
+    activeSeqCallback = null;
+    seqRemaining = 0;
+  }
+
+  function updatePlayPauseButton() {
+    const btn = document.getElementById('btn-playpause');
+    const icon = document.getElementById('icon-playpause');
+    const centerPause = document.getElementById('center-pause-symbol');
+
+    if (isPaused) {
+      btn.title = 'Play (P or Click Screen)';
+      icon.innerHTML = `<path d="M8 5v14l11-7z"></path>`;
+      centerPause.classList.add('visible');
+    } else {
+      btn.title = 'Pause (P or Click Screen)';
+      icon.innerHTML = `<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"></path>`;
+      centerPause.classList.remove('visible');
+    }
+  }
+
+  function togglePause(showBezel = false) {
+    isPaused = !isPaused;
+    updatePlayPauseButton();
+    if (showBezel && !isPaused) triggerCenterBezel(false);
+
+    if (isPaused) {
+      document.body.classList.remove('hide-ui');
+      clearTimeout(uiHideTimer);
+
+      if (activeSeqCallback) {
+        clearTimeout(sequenceTimer);
+        seqRemaining = Math.max(0, seqDeadline - performance.now());
+      }
+
+      if ('speechSynthesis' in window && window.speechSynthesis.speaking) {
+        window.speechSynthesis.pause();
+      }
+
+      stopMusicLoop(false);
+    } else {
+      ensureAudio();
+      showControlsTemporarily();
+
+      if ('speechSynthesis' in window && window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
+
+      resumeAppropriateMusic();
+
+      if (activeSeqCallback) {
+        const fn = activeSeqCallback;
+        seqDeadline = performance.now() + seqRemaining;
+        sequenceTimer = setTimeout(() => {
+          activeSeqCallback = null;
+          fn();
+        }, seqRemaining);
+      }
+    }
+  }
+
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    requestAnimationFrame(fitAllVisibleBoxes);
+  }
+
+  function showCard(text, colorClass = 'gold', subValue = '', isDailyDouble = false) {
+    const card = document.getElementById('single-card');
+    const mainEl = document.getElementById('card-main-text');
+
+    card.classList.remove('card-flip-in', 'daily-double-card');
+    void card.offsetWidth;
+    card.classList.add('card-flip-in');
+
+    if (isDailyDouble) {
+      card.classList.add('daily-double-card');
+      playDailyDoubleSfx();
+      mainEl.className = 'mirrored-title gold';
+      mainEl.innerHTML = `<div class="dd-badge-pill">★ BONUS CLUE ★</div><span id="card-main-label">DAILY DOUBLE!</span><div class="dd-sub-note">${text} • NOW WORTH ${subValue}!</div>`;
+    } else {
+      playCardFlipSfx();
+      mainEl.className = 'mirrored-title ' + colorClass;
+      if (subValue) {
+        mainEl.innerHTML = `<span id="card-main-label">${text}</span><span style="color:#ffcc00; font-size:0.78em; margin-top:14px;">${subValue}</span>`;
+      } else {
+        mainEl.innerHTML = `<span id="card-main-label">${text}</span><span class="reflection ${colorClass}" id="card-reflect-text" aria-hidden="true">${text}</span>`;
+      }
+    }
+    showScreen('screen-card');
+  }
+
+  function buildBoard(animatePop = false) {
+    const grid = document.getElementById('board-grid'); grid.innerHTML = '';
+    for (let c = 0; c < 6; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'board-cell cat-header';
+      const span = document.createElement('span');
+      span.className = 'cell-label';
+      span.textContent = gameData.categories[c].name;
+      cell.appendChild(span);
+      grid.appendChild(cell);
+    }
+    const tiles = [];
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 6; c++) {
+        const cell = document.createElement('div'), key = `${c}-${r}`, isUsed = usedTiles.has(key);
+        cell.className = 'board-cell clue-tile' + (isUsed ? ' used' : '') + (animatePop ? ' tile-hidden' : '');
+        cell.dataset.c = c; cell.dataset.r = r;
+        const span = document.createElement('span');
+        span.className = 'cell-label';
+        span.textContent = isUsed ? '' : `$${gameData.categories[c].clues[r].val}`;
+        cell.appendChild(span);
+        cell.onclick = (e) => {
+          if (!isUsed && !isPaused) {
+            e.stopPropagation();
+            ensureAudio();
+            clearScheduledStep();
+            clearInterval(bounceInterval);
+            selectTile(c, r);
+          }
+        };
+        grid.appendChild(cell); tiles.push(cell);
+      }
+    }
+    requestAnimationFrame(fitAllVisibleBoxes);
+    if (animatePop) [...tiles].sort(() => Math.random() - 0.5).forEach((t, idx) => setTimeout(() => {
+      t.classList.remove('tile-hidden');
+      t.classList.add('tile-pop');
+      if (idx % 3 === 0) playTilePopSfx(idx);
+    }, 250 + idx * 95));
+  }
+
+  function showFinaleScreen() {
+    stopMusicLoop(true);
+    startThemeMusic();
+    setCurrentChapterFinale();
+    showScreen('screen-finale');
+    playAnswerRevealSfx();
+    speakText("Thanks for playing Fun Factory Trivia! If there's a trivia category you'd love to see next, leave your idea in the comments—and don't forget to like and subscribe!");
+  }
+
+  function startRouletteBounce() {
+    const nextPlanned = clueOrder.find(item => !usedTiles.has(`${item.c}-${item.r}`));
+    if (!nextPlanned) {
+      showFinaleScreen();
+      return;
+    }
+    bounceTarget = nextPlanned;
+    const tileEls = Array.from(document.querySelectorAll('.board-cell.clue-tile:not(.used)'));
+    bounceRemainingCount = 14;
+
+    clearInterval(bounceInterval);
+    bounceInterval = setInterval(() => {
+      if (isPaused) return;
+      tileEls.forEach(el => el.classList.remove('highlight'));
+      const rnd = tileEls[Math.floor(Math.random() * tileEls.length)];
+      if (rnd) rnd.classList.add('highlight');
+      playRouletteStepSfx(14 - bounceRemainingCount);
+      if (--bounceRemainingCount <= 0) {
+        clearInterval(bounceInterval);
+        tileEls.forEach(el => el.classList.remove('highlight'));
+        selectTile(bounceTarget.c, bounceTarget.r);
+      }
+    }, 130);
+  }
+
+  function runRandomTileSelection() {
+    showScreen('screen-board');
+    buildBoard(false);
+    startThemeMusic();
+
+    if (usedTiles.size === 12 && !commentPromptShown) {
+      commentPromptShown = true;
+      showBannerPopup('comment', 5200, true);
+      speakText(
+        "Quick question while we're on the board—is there a trivia category or theme you'd love to see us play next? Drop your suggestions in the comments!",
+        () => {
+          if (document.querySelector('.screen.active').id === 'screen-board') {
+            startRouletteBounce();
+          }
+        },
+        4800
+      );
+      return;
+    }
+
+    startRouletteBounce();
+  }
+
+  function selectTile(c, r) {
+    activeCat = c;
+    activeRow = r;
+    usedTiles.add(`${c}-${r}`);
+    setCurrentChapterByClue(c, r);
+    stopMusicLoop(true);
+    hideSubscribePopup();
+
+    const isDD = (c === dailyDoubleTile.c && r === dailyDoubleTile.r);
+    const chosenEl = document.querySelector(`.board-cell.clue-tile[data-c="${c}"][data-r="${r}"]`);
+    if (chosenEl) {
+      chosenEl.classList.add('selected-zoom');
+      playBoardSelectChime();
+    }
+
+    scheduleStep(() => {
+      const catObj = gameData.categories[c];
+      const clueObj = catObj.clues[r];
+      const effectiveVal = isDD ? clueObj.val * 2 : clueObj.val;
+
+      if (isDD) {
+        showCard(catObj.name, 'gold', `$${effectiveVal}`, true);
+        speakText(
+          `Daily Double! ${catObj.name}, now worth $${effectiveVal}!`,
+          () => {
+            if (document.querySelector('.screen.active').id !== 'screen-card') return;
+            scheduleStep(() => startClueWithClock(catObj, clueObj, effectiveVal, true), 550);
+          },
+          3400
+        );
+      } else {
+        showCard(catObj.name, 'white', `$${effectiveVal}`, false);
+        speakText(
+          `${catObj.name}, for $${effectiveVal}.`,
+          () => {
+            if (document.querySelector('.screen.active').id !== 'screen-card') return;
+            scheduleStep(() => startClueWithClock(catObj, clueObj, effectiveVal, false), 450);
+          },
+          2400
+        );
+      }
+    }, 1500);
+  }
+
+  function startClueWithClock(catObj, clueObj, effectiveVal, isDD = false) {
+    const crumbEl = document.getElementById('clue-crumb');
+    const clueCardEl = document.getElementById('clue-card-box');
+
+    crumbEl.innerHTML = isDD
+      ? `<span class="crumb-dd-tag">DAILY DOUBLE</span> ${catObj.name} • <span class="crumb-val">$${effectiveVal}</span>`
+      : `${catObj.name} • <span class="crumb-val">$${effectiveVal}</span>`;
+    clueCardEl.classList.toggle('daily-double-card', isDD);
+
+    document.getElementById('clue-text').textContent = clueObj.q;
+    showScreen('screen-clue');
+
+    const clockWrap = document.getElementById('clock-wrapper'), rim = document.getElementById('clock-rim'), hand = document.getElementById('clock-hand'), wedge = document.getElementById('clock-wedge');
+    clockWrap.classList.add('visible'); clockWrap.classList.remove('clock-ringing');
+    rim.setAttribute('fill', '#f5a623'); hand.setAttribute('transform', 'rotate(0 60 64)'); wedge.setAttribute('d', 'M60,64 L60,31 A33,33 0 0,1 60,31 Z');
+
+    speakText(clueObj.q, () => {
+      if (document.querySelector('.screen.active').id !== 'screen-clue') return;
+      startThinkingMusic();
+
+      const totalMs = 10000;
+      let lastTickTime = performance.now();
+      clockElapsedPaused = 0;
+      let lastSec = 0;
+
+      clearInterval(clockInterval);
+      clockInterval = setInterval(() => {
+        const now = performance.now();
+        if (isPaused) {
+          lastTickTime = now;
+          return;
+        }
+        clockElapsedPaused += (now - lastTickTime);
+        lastTickTime = now;
+
+        const progress = Math.min(1, clockElapsedPaused / totalMs);
+        const angle = progress * 360;
+        hand.setAttribute('transform', `rotate(${angle} 60 64)`);
+        const rad = (angle - 90) * Math.PI / 180, x = 60 + 33 * Math.cos(rad), y = 64 + 33 * Math.sin(rad);
+        wedge.setAttribute('d', `M60,64 L60,31 A33,33 0 ${angle > 180 ? 1 : 0},1 ${x.toFixed(1)},${y.toFixed(1)} Z`);
+
+        const sec = Math.floor(clockElapsedPaused / 1000);
+        if (sec > lastSec && sec <= 10) {
+          lastSec = sec;
+          playTick(sec);
+        }
+        if (progress >= 1) {
+          clearInterval(clockInterval);
+          stopMusicLoop(true);
+          rim.setAttribute('fill', '#e02424');
+          clockWrap.classList.add('clock-ringing');
+          playAlarmRing();
+          scheduleStep(() => {
+            clockWrap.classList.remove('visible', 'clock-ringing');
+            showAnswerScreen(catObj, clueObj, effectiveVal, isDD);
+          }, 1600);
+        }
+      }, 40);
+    }, 3500);
+  }
+
+  function showAnswerScreen(catObj, clueObj, effectiveVal, isDD = false) {
+    stopMusicLoop(true);
+    playAnswerRevealSfx();
+    const crumbEl = document.getElementById('answer-crumb');
+    const ansCardEl = document.getElementById('answer-card-box');
+
+    crumbEl.innerHTML = isDD
+      ? `<span class="crumb-dd-tag">DAILY DOUBLE</span> ${catObj.name} • <span class="crumb-val">$${effectiveVal}</span>`
+      : `${catObj.name} • <span class="crumb-val">$${effectiveVal}</span>`;
+    ansCardEl.classList.toggle('daily-double-card', isDD);
+
+    document.getElementById('answer-text').textContent = clueObj.a;
+    document.getElementById('answer-points').textContent = `$${effectiveVal}`;
+    showScreen('screen-answer');
+
+    speakText(`And the answer is: ${clueObj.a}.`, () => {
+      if (autoPlay && document.querySelector('.screen.active').id === 'screen-answer') {
+        scheduleStep(() => runRandomTileSelection(), 2000);
+      }
+    }, 2400);
+  }
+
+  const introSteps = [
+    () => {
+      startThemeMusic();
+      document.getElementById('display-game-title').textContent = gameData.title;
+      document.getElementById('brand-bar-theme').textContent = gameData.title;
+      buildHeroMiniBoard();
+      showScreen('screen-title');
+      speakText(`Jeopardy Trivia: ${gameData.title}, brought to you by Fun Factory!`);
+      return 4400;
+    },
+    () => { showScreen('screen-score'); speakText("Grab something to keep score, and let's play!"); return 3600; },
+    () => { showCard(gameData.title, 'gold'); return 2800; },
+    () => { showScreen('screen-board'); buildBoard(true); return 4400; },
+    () => { showCard('CATEGORIES', 'gold'); speakText("Here are today's categories."); return 2500; },
+    () => { showCard(gameData.categories[0].name, 'white'); speakText(gameData.categories[0].name); return 2200; },
+    () => { showCard(gameData.categories[1].name, 'white'); speakText(gameData.categories[1].name); return 2200; },
+    () => { showCard(gameData.categories[2].name, 'white'); speakText(gameData.categories[2].name); return 2200; },
+    () => { showCard(gameData.categories[3].name, 'white'); speakText(gameData.categories[3].name); return 2200; },
+    () => { showCard(gameData.categories[4].name, 'white'); speakText(gameData.categories[4].name); return 2200; },
+    () => { showCard(gameData.categories[5].name, 'white'); speakText(gameData.categories[5].name); return 2200; },
+    () => {
+      showScreen('screen-board');
+      buildBoard(false);
+      showBannerPopup('subscribe', 4600, true);
+      speakText("Before we start, don't forget to hit like and subscribe to Fun Factory! Let's play!");
+      return 4800;
+    },
+    () => { runRandomTileSelection(); return 0; }
+  ];
+
+  function runIntroStep(idx) {
+    clearScheduledStep();
+    if (idx >= introSteps.length) return;
+    stepIndex = idx;
+    if (idx < introSteps.length - 1) setCurrentChapterByIntro(idx);
+    const delay = introSteps[idx]();
+    if (autoPlay && delay > 0) scheduleStep(() => runIntroStep(idx + 1), delay);
+  }
+
+  function prevChapter() {
+    if (chapterElapsedSec > 3) {
+      jumpToChapter(currentChapterIdx, 0);
+    } else {
+      jumpToChapter(Math.max(0, currentChapterIdx - 1), 0);
+    }
+  }
+
+  function nextChapter() {
+    jumpToChapter(Math.min(chapters.length - 1, currentChapterIdx + 1), 0);
+  }
+
+  function toggleAutoPlay() {
+    ensureAudio();
+    autoPlay = !autoPlay;
+    const btn = document.getElementById('btn-autoplay');
+    const knob = document.getElementById('autoplay-knob');
+    btn.title = autoPlay ? 'Autoplay is on' : 'Autoplay is off';
+    btn.classList.toggle('on', autoPlay);
+    if (knob) knob.textContent = autoPlay ? '⏸' : '▶';
+    if (autoPlay && !activeSeqCallback && !isPaused) {
+      nextChapter();
+    } else if (!autoPlay) {
+      clearScheduledStep();
+    }
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+
+  document.addEventListener('fullscreenchange', () => {
+    const icon = document.getElementById('icon-fullscreen');
+    if (!icon) return;
+    if (document.fullscreenElement) {
+      icon.innerHTML = `<polyline points="4 14 10 14 10 20"></polyline><polyline points="20 10 14 10 14 4"></polyline><line x1="14" y1="10" x2="21" y2="3"></line><line x1="3" y1="21" x2="10" y2="14"></line>`;
+    } else {
+      icon.innerHTML = `<polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line>`;
+    }
+  });
+
+  function restartGame() {
+    ensureAudio();
+    if (isPaused) togglePause(false);
+    clearScheduledStep();
+    clearInterval(clockInterval);
+    clearInterval(bounceInterval);
+    hideSubscribePopup();
+    speechQueueToken++;
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    setMusicDucked(false);
+    document.getElementById('clock-wrapper').classList.remove('visible');
+    usedTiles.clear();
+    commentPromptShown = false;
+    pickRandomDailyDouble();
+    buildEpisodeChapters();
+    runIntroStep(0);
+  }
+
+  // ================= EVENT LISTENERS =================
+  document.getElementById('btn-playpause').addEventListener('click', (e) => {
+    e.stopPropagation();
+    togglePause(false);
+  });
+  document.getElementById('center-pause-symbol').addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (isPaused) togglePause(true);
+  });
+  document.getElementById('btn-restart').addEventListener('click', (e) => {
+    e.stopPropagation();
+    restartGame();
+  });
+  document.getElementById('btn-autoplay').addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleAutoPlay();
+  });
+  document.getElementById('btn-prev').addEventListener('click', (e) => {
+    e.stopPropagation();
+    prevChapter();
+  });
+  document.getElementById('btn-next').addEventListener('click', (e) => {
+    e.stopPropagation();
+    nextChapter();
+  });
+  document.getElementById('btn-chapter-pill').addEventListener('click', (e) => {
+    e.stopPropagation();
+    nextChapter();
+  });
+  document.getElementById('btn-fullscreen').addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleFullscreen();
+  });
+
+  document.getElementById('btn-music').addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleMusic();
+  });
+  document.getElementById('vol-music').addEventListener('input', (e) => updateMusicVolume(e.target.value));
+
+  document.getElementById('btn-sfx').addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleSfx();
+  });
+  document.getElementById('vol-sfx').addEventListener('input', (e) => updateSfxVolume(e.target.value));
+
+  document.getElementById('btn-voice').addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleVoice();
+  });
+  document.getElementById('vol-voice').addEventListener('input', (e) => updateVoiceVolume(e.target.value));
+
+  const btnSettings = document.getElementById('btn-settings');
+  const settingsPopover = document.getElementById('yt-settings-popover');
+  btnSettings.addEventListener('click', (e) => {
+    e.stopPropagation();
+    settingsPopover.classList.toggle('open');
+    showControlsTemporarily();
+  });
+  settingsPopover.addEventListener('click', (e) => e.stopPropagation());
+  document.addEventListener('click', (e) => {
+    if (!settingsPopover.contains(e.target) && e.target !== btnSettings) {
+      settingsPopover.classList.remove('open');
+    }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'KeyP') {
+      e.preventDefault();
+      togglePause(true);
+    } else if (e.code === 'KeyF') {
+      e.preventDefault();
+      toggleFullscreen();
+    } else if (e.code === 'Space' || e.code === 'ArrowRight') {
+      e.preventDefault();
+      nextChapter();
+    } else if (e.code === 'ArrowLeft') {
+      e.preventDefault();
+      prevChapter();
+    }
+  });
+
+  document.getElementById('stage').addEventListener('click', () => {
+    if (settingsPopover.classList.contains('open')) {
+      settingsPopover.classList.remove('open');
+      return;
+    }
+    ensureAudio();
+    togglePause(true);
+  });
+
+  renderAudioIcons();
+  runIntroStep(0);
+});
+</script>
+</body>
+</html>

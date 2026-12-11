@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Fun Factory - Jeopardy Trivia: NFL Edition</title>
+<style>
+  :root {
+    --bg-deep: #04091e;
+    --board-blue: #060ce9;
+    --board-blue-hi: #1422ff;
+    --board-blue-dark: #030633;
+    --gold: #ffcc00;
+    --gold-hi: #ffe666;
+    --gold-dim: #7a6200;
+    --white: #ffffff;
+    --text-shadow: 0 3px 6px rgba(0,0,0,0.85);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+  body {
+    background: radial-gradient(circle at 50% 35%, #0c1b5e 0%, var(--bg-deep) 80%);
+    color: var(--white);
+    font-family: 'Impact', 'Arial Black', 'Helvetica Neue', sans-serif;
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Auto-hiding Top Broadcast Control Bar */
+  #top-bar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 1000;
+    background: rgba(5, 10, 32, 0.94);
+    border-bottom: 2px solid rgba(255, 204, 0, 0.45);
+    padding: 8px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    font-size: 13px;
+    transition: opacity 0.35s ease, transform 0.35s ease;
+    backdrop-filter: blur(8px);
+  }
+  #top-bar.hidden-bar {
+    opacity: 0;
+    transform: translateY(-100%);
+    pointer-events: none;
+  }
+
+  .ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255,255,255,0.06);
+    padding: 4px 9px;
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+
+  button.ctrl-btn {
+    background: #17277a;
+    color: #fff;
+    border: 1px solid rgba(255,204,0,0.5);
+    padding: 5px 10px;
+    border-radius: 5px;
+    font-weight: 600;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+  }
+  button.ctrl-btn:hover { background: #2338a8; }
+  button.ctrl-btn:active { transform: scale(0.97); }
+  button.ctrl-btn.primary {
+    background: linear-gradient(180deg, #ffcf17, #d99b00);
+    color: #09102e;
+    border-color: #fff2a6;
+    font-weight: 800;
+  }
+  button.ctrl-btn.primary:hover { background: linear-gradient(180deg, #ffe047, #e8aa00); }
+
+  select.ctrl-select, input[type="range"].ctrl-range {
+    accent-color: var(--gold);
+    background: #0c154a;
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 12px;
+  }
+  input[type="range"].ctrl-range { width: 64px; cursor: pointer; }
+
+  #status-pill {
+    margin-left: auto;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(255, 204, 0, 0.16);
+    border: 1px solid rgba(255, 204, 0, 0.5);
+    color: var(--gold-hi);
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.3px;
+  }
+
+  /* Main Stage */
+  #stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 18px 24px 20px;
+    height: 100%;
+    width: 100%;
+    position: relative;
+  }
+
+  header.show-header {
+    text-align: center;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 8px;
+  }
+  .brand-tag {
+    font-size: clamp(14px, 1.5vw, 20px);
+    letter-spacing: 2px;
+    color: var(--gold);
+    text-transform: uppercase;
+    text-shadow: var(--text-shadow);
+  }
+  .show-title {
+    font-size: clamp(20px, 2.5vw, 34px);
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: #ffffff;
+    text-shadow: 0 3px 0 #04084a, 0 6px 14px rgba(0,0,0,0.8);
+  }
+  .score-badge {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-weight: 800;
+    font-size: 14px;
+    color: #d6e0ff;
+    background: rgba(6, 12, 233, 0.45);
+    border: 1px solid rgba(255,204,0,0.4);
+    padding: 5px 12px;
+    border-radius: 6px;
+  }
+
+  /* 6x6 Jeopardy Grid */
+  #board {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    grid-template-rows: 1.15fr repeat(5, 1fr);
+    gap: 8px;
+    background: #020412;
+    padding: 8px;
+    border: 4px solid #1c2ba8;
+    border-radius: 10px;
+    box-shadow: 0 18px 50px rgba(0,0,0,0.85), inset 0 0 25px rgba(0,0,0,0.9);
+  }
+
+  .cell {
+    background: linear-gradient(180deg, var(--board-blue-hi) 0%, var(--board-blue) 55%, #04089e 100%);
+    border: 2px solid #2638d9;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 8px;
+    position: relative;
+    transition: transform 0.2s ease, filter 0.3s ease, background 0.35s ease, box-shadow 0.25s ease;
+    box-shadow: inset 0 2px 8px rgba(255,255,255,0.14), 0 3px 6px rgba(0,0,0,0.6);
+  }
+
+  .cat-cell {
+    background: linear-gradient(180deg, #0d199e 0%, #050a6e 100%);
+    border-color: #3a4ef2;
+    font-size: clamp(13px, 1.45vw, 22px);
+    line-height: 1.15;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #ffffff;
+    text-shadow: var(--text-shadow);
+    padding: 10px 6px;
+  }
+  .cat-cell.highlight-cat {
+    box-shadow: 0 0 24px var(--gold), inset 0 0 18px rgba(255,204,0,0.55);
+    border-color: var(--gold);
+    transform: scale(1.03);
+    z-index: 5;
+  }
+
+  .clue-cell {
+    cursor: pointer;
+    font-size: clamp(22px, 2.9vw, 44px);
+    color: var(--gold);
+    letter-spacing: 1px;
+    text-shadow: 0 4px 0 #020445, 0 6px 12px rgba(0,0,0,0.9);
+  }
+  .clue-cell:hover:not(.answered) {
+    transform: scale(1.025);
+    border-color: var(--gold);
+    box-shadow: 0 0 18px rgba(255,204,0,0.55);
+    z-index: 4;
+  }
+  .clue-cell.active-pick {
+    animation: pulsePick 0.65s ease-in-out infinite alternate;
+    border-color: #ffffff;
+    z-index: 10;
+  }
+
+  /* Answered Boxes: Keep Dollar Value Visible & Go Dark */
+  .clue-cell.answered {
+    background: linear-gradient(180deg, #040726 0%, var(--board-blue-dark) 100%);
+    border-color: #10164a;
+    color: rgba(255, 204, 0, 0.26);
+    text-shadow: 0 2px 4px rgba(0,0,0,0.95);
+    box-shadow: inset 0 4px 14px rgba(0,0,0,0.85);
+    cursor: default;
+  }
+
+  @keyframes pulsePick {
+    from { transform: scale(1.02); box-shadow: 0 0 14px var(--gold); }
+    to   { transform: scale(1.06); box-shadow: 0 0 32px #ffffff, 0 0 48px var(--gold); }
+  }
+
+  /* Full-Screen Clue & Category Spotlight Overlay */
+  #overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 500;
+    background: radial-gradient(circle at 50% 45%, #1224d6 0%, #050975 65%, #020438 100%);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 7vw;
+    text-align: center;
+    animation: zoomInClue 0.32s cubic-bezier(0.18, 0.89, 0.32, 1.15);
+  }
+  #overlay.visible { display: flex; }
+
+  @keyframes zoomInClue {
+    from { opacity: 0; transform: scale(0.84); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+
+  #overlay-meta {
+    font-size: clamp(16px, 1.8vw, 26px);
+    color: var(--gold);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 24px;
+    text-shadow: var(--text-shadow);
+  }
+
+  #overlay-clue {
+    font-family: 'Georgia', 'Times New Roman', serif;
+    font-weight: 700;
+    font-size: clamp(28px, 3.8vw, 56px);
+    line-height: 1.32;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: #ffffff;
+    max-width: 1180px;
+    text-shadow: 0 4px 10px rgba(0,0,0,0.9);
+  }
+
+  #overlay-answer-box {
+    margin-top: 34px;
+    padding: 18px 34px;
+    border-radius: 12px;
+    background: rgba(3, 7, 46, 0.85);
+    border: 3px solid var(--gold);
+    box-shadow: 0 12px 35px rgba(0,0,0,0.75);
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+  #overlay-answer-box.revealed {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  #overlay-answer-label {
+    font-family: system-ui, sans-serif;
+    font-size: 13px;
+    letter-spacing: 2.5px;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  #overlay-answer {
+    font-size: clamp(24px, 3vw, 44px);
+    color: #ffe875;
+    letter-spacing: 1px;
+    text-shadow: var(--text-shadow);
+  }
+
+  /* Thinking Timer Bar */
+  #timer-wrap {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(680px, 82vw);
+    height: 16px;
+    background: rgba(0, 0, 0, 0.65);
+    border: 2px solid rgba(255, 204, 0, 0.7);
+    border-radius: 999px;
+    overflow: hidden;
+    display: none;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.8);
+  }
+  #timer-wrap.active { display: block; }
+  #timer-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #ff3b30, #ffcc00, #34c759);
+    transform-origin: left center;
+    transition: width 0.1s linear;
+  }
+
+  /* Intro / Finale Splash Banner */
+  #splash {
+    position: fixed;
+    inset: 0;
+    z-index: 600;
+    background: radial-gradient(circle at 50% 45%, #1122bd 0%, #030738 80%);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 32px;
+  }
+  #splash.visible { display: flex; }
+  #splash h1 {
+    font-size: clamp(38px, 6vw, 84px);
+    color: var(--gold);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    text-shadow: 0 6px 0 #04084a, 0 14px 30px rgba(0,0,0,0.9);
+    margin-bottom: 16px;
+  }
+  #splash p {
+    font-family: system-ui, sans-serif;
+    font-size: clamp(18px, 2.2vw, 30px);
+    font-weight: 700;
+    color: #e8eeff;
+    letter-spacing: 1.5px;
+  }
+</style>
+</head>
+<body>
+
+<!-- Auto-Hiding Top Control Bar -->
+<div id="top-bar">
+  <div class="ctrl-group">
+    <button id="btn-start" class="ctrl-btn primary">▶ Start Auto Show</button>
+    <button id="btn-pause" class="ctrl-btn">⏸ Pause</button>
+    <button id="btn-next" class="ctrl-btn">⏭ Next Step</button>
+    <button id="btn-reset" class="ctrl-btn">↺ Reset</button>
+  </div>
+
+  <div class="ctrl-group">
+    <button id="btn-voice" class="ctrl-btn">🔊 Voice: ON</button>
+    <select id="voice-select" class="ctrl-select" title="Narrator Voice"></select>
+  </div>
+
+  <div class="ctrl-group">
+    <button id="btn-sfx" class="ctrl-btn">🔔 SFX: ON</button>
+    <input id="sfx-vol" class="ctrl-range" type="range" min="0" max="1" step="0.05" value="0.7" title="SFX Volume" />
+  </div>
+
+  <div class="ctrl-group">
+    <button id="btn-music" class="ctrl-btn">🎵 Music: ON</button>
+    <input id="music-vol" class="ctrl-range" type="range" min="0" max="0.8" step="0.02" value="0.32" title="Music Volume" />
+  </div>
+
+  <div class="ctrl-group">
+    <label for="think-sec" style="font-weight:600;color:#dbe4ff;">Timer:</label>
+    <select id="think-sec" class="ctrl-select">
+      <option value="5">5s</option>
+      <option value="8">8s</option>
+      <option value="10" selected>10s</option>
+      <option value="12">12s</option>
+      <option value="15">15s</option>
+    </select>
+  </div>
+
+  <div id="status-pill">Ready — NFL Edition (30 Clues)</div>
+</div>
+
+<!-- Main Broadcast Stage -->
+<div id="stage">
+  <header class="show-header">
+    <div class="brand-tag">Fun Factory Trivia</div>
+    <div class="show-title">Jeopardy! — Gridiron Legends &amp; NFL Lore</div>
+    <div class="score-badge" id="progress-badge">Clues Remaining: 30 / 30</div>
+  </header>
+
+  <main id="board"></main>
+</div>
+
+<!-- Full-Screen Clue Overlay -->
+<div id="overlay">
+  <div id="overlay-meta">CATEGORY — $200</div>
+  <div id="overlay-clue">CLUE TEXT</div>
+  <div id="overlay-answer-box">
+    <div id="overlay-answer-label">Correct Response</div>
+    <div id="overlay-answer">What is...?</div>
+  </div>
+  <div id="timer-wrap"><div id="timer-fill"></div></div>
+</div>
+
+<!-- Intro / Outro Splash -->
+<div id="splash">
+  <h1 id="splash-title">FUN FACTORY TRIVIA</h1>
+  <p id="splash-sub">NFL Edition: Gridiron Legends &amp; Lore</p>
+</div>
+
+<script>
+/* ==========================================================================
+   1. NFL JEOPARDY DATA (6 Categories x 5 Clues = 30 Clues, Zero Daily Doubles)
+   ========================================================================== */
+const GAME_DATA = [
+  {
+    category: "SUPER BOWL MVPs",
+    clues: [
+      { value: 200, clue: "He won a record five Super Bowl MVP awards—four with New England and one with Tampa Bay.", answer: "Who is Tom Brady?" },
+      { value: 400, clue: "In Super Bowl LIV, LVII, and LVIII, this Kansas City quarterback claimed three Super Bowl MVP trophies.", answer: "Who is Patrick Mahomes?" },
+      { value: 600, clue: "This Dallas Cowboys linebacker is the only player in NFL history to win Super Bowl MVP while playing for the losing team.", answer: "Who is Chuck Howley?" },
+      { value: 800, clue: "In Super Bowl XLIII, this Pittsburgh wide receiver caught a tiptoe touchdown with 35 seconds left to earn MVP honors.", answer: "Who is Santonio Holmes?" },
+      { value: 1000, clue: "In Super Bowl XXXV, this Baltimore Ravens middle linebacker anchored a dominant defense to capture the MVP award.", answer: "Who is Ray Lewis?" }
+    ]
+  },
+  {
+    category: "FRANCHISE ROOTS",
+    clues: [
+      { value: 200, clue: "Founded in 1919 by Curly Lambeau and George Calhoun, this Wisconsin team is the oldest continuous franchise in the NFL.", answer: "Who are the Green Bay Packers?" },
+      { value: 400, clue: "Before relocating to California in 1946, the Rams originally played their home games in this Ohio city.", answer: "What is Cleveland?" },
+      { value: 600, clue: "In 1997, the Houston Oilers moved to Tennessee and played two seasons under this temporary nickname before becoming the Titans.", answer: "What are the Tennessee Oilers?" },
+      { value: 800, clue: "Founded in 1920 as the Decatur Staleys, this charter NFL franchise moved north in 1921 and adopted a ursine name.", answer: "Who are the Chicago Bears?" },
+      { value: 1000, clue: "In 1960, this franchise began play as the Dallas Texans in the AFL before relocating to Missouri three years later.", answer: "Who are the Kansas City Chiefs?" }
+    ]
+  },
+  {
+    category: "ICONIC PLAYS",
+    clues: [
+      { value: 200, clue: "Franco Harris scooped up a deflected pass inches off the turf in 1972 to give Pittsburgh this miraculous playoff victory.", answer: "What is the Immaculate Reception?" },
+      { value: 400, clue: "Dwight Clark's leaping back-of-the-end-zone grab from Joe Montana in January 1982 is simply known by this two-word title.", answer: "What is The Catch?" },
+      { value: 600, clue: "In Super Bowl XLII, New York Giants receiver David Tyree pinned the football against this piece of equipment to keep a game-winning drive alive.", answer: "What is his helmet?" },
+      { value: 800, clue: "In January 2018, Case Keenum connected with Stefon Diggs for a 61-yard walk-off touchdown dubbed this.", answer: "What is the Minneapolis Miracle?" },
+      { value: 1000, clue: "During the 1967 NFL Championship Game, Bart Starr scored the winning touchdown on a quarterback sneak in minus-13-degree weather in this famous game.", answer: "What is the Ice Bowl?" }
+    ]
+  },
+  {
+    category: "NFL RECORD BOOK",
+    clues: [
+      { value: 200, clue: "Known as Sweetness, this Chicago running back held the NFL career rushing record until Emmitt Smith surpassed him in 2002.", answer: "Who is Walter Payton?" },
+      { value: 400, clue: "This San Francisco wide receiver holds the all-time NFL records for career receptions, receiving yards, and total touchdowns.", answer: "Who is Jerry Rice?" },
+      { value: 600, clue: "In 2021, this Baltimore Ravens kicker booted an NFL-record 66-yard field goal that bounced off the crossbar and went through.", answer: "Who is Justin Tucker?" },
+      { value: 800, clue: "In 2013, this Denver Broncos quarterback threw a single-season record 55 touchdown passes.", answer: "Who is Peyton Manning?" },
+      { value: 1000, clue: "In 1984, this Los Angeles Rams running back rushed for an NFL single-season record 2,105 yards.", answer: "Who is Eric Dickerson?" }
+    ]
+  },
+  {
+    category: "STADIUMS & TURF",
+    clues: [
+      { value: 200, clue: " Fans in Green Bay perform this celebratory leap into the front row stands after a Packers touchdown.", answer: "What is the Lambeau Leap?" },
+      { value: 400, clue: "Known for its deafening crowd noise, Seattle's Lumen Field calls its devoted fan base by this numerical moniker.", answer: "What is the 12th Man (or The 12s)?" },
+      { value: 600, clue: "Completed in 1965, this Houston venue was the world's first multi-purpose domed sports stadium.", answer: "What is the Astrodome?" },
+      { value: 800, clue: "Located in Orchard Park, New York, this stadium is famous for lake-effect blizzards and folding-table tailgates.", answer: "What is Highmark Stadium?" },
+      { value: 1000, clue: "Sitting at 5,280 feet above sea level, Denver's stadium has long carried this altitude-inspired nickname.", answer: "What is Mile High?" }
+    ]
+  },
+  {
+    category: "GRIDIRON NICKNAMES",
+    clues: [
+      { value: 200, clue: "Detroit Lions wide receiver Calvin Johnson earned this robotic superhero nickname thanks to his size, speed, and leaping ability.", answer: "What is Megatron?" },
+      { value: 400, clue: "Pittsburgh Steelers defensive tackle Joe Greene was known by this two-word 'Mean' nickname.", answer: "Who is Mean Joe Greene?" },
+      { value: 600, clue: "This Hall of Fame defensive end for the Eagles and Packers was ordained as a minister and nicknamed 'The Minister of Defense.'", answer: "Who is Reggie White?" },
+      { value: 800, clue: "Standing 6-foot-2 and weighing over 330 pounds, Chicago Bears defensive tackle William Perry was famously called this kitchen appliance.", answer: "What is The Refrigerator (The Fridge)?" },
+      { value: 1000, clue: "Before joining the Monday Night Football booth, Dallas Cowboys quarterback Don Meredith was fondly known by this folksy nickname.", answer: "What is Dandy Don?" }
+    ]
+  }
+];
+
+/* ==========================================================================
+   2. MULTI-LAYERED BROADCAST WEB AUDIO ENGINE (MUSIC + SFX)
+   ========================================================================== */
+const audioEngine = (() => {
+  let ctx = null;
+  let masterMusic = null;
+  let masterSfx = null;
+  let compressor = null;
+
+  let musicOn = true;
+  let sfxOn = true;
+  let musicVol = 0.32;
+  let sfxVol = 0.70;
+
+  let isPlayingMusic = false;
+  let mode = 'lounge'; // 'theme' | 'lounge' | 'thinking'
+  let step = 0;
+  let timerId = null;
+
+  function ensureCtx() {
+    if (!ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      ctx = new AudioCtx();
+
+      compressor = ctx.createDynamicsCompressor();
+      compressor.threshold.value = -16;
+      compressor.knee.value = 12;
+      compressor.ratio.value = 4;
+      compressor.attack.value = 0.008;
+      compressor.release.value = 0.22;
+      compressor.connect(ctx.destination);
+
+      masterMusic = ctx.createGain();
+      masterMusic.gain.value = musicOn ? musicVol : 0;
+      masterMusic.connect(compressor);
+
+      masterSfx = ctx.createGain();
+      masterSfx.gain.value = sfxOn ? sfxVol : 0;
+      masterSfx.connect(compressor);
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+  }
+
+  function playNote(dest, freq, type, startTime, duration, peakGain, filterFreq = 2000) {
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, startTime);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(filterFreq, startTime);
+
+    gain.gain.setValueAtTime(0.0001, startTime);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, peakGain), startTime + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(dest);
+
+    osc.start(startTime);
+    osc.stop(startTime + duration + 0.03);
+  }
+
+  function playHat(dest, startTime, accent) {
+    if (!ctx) return;
+    const len = Math.floor(ctx.sampleRate * 0.045);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = accent ? 5800 : 8400;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(accent ? 0.055 : 0.024, startTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.045);
+
+    src.connect(hp);
+    hp.connect(gain);
+    gain.connect(dest);
+    src.start(startTime);
+  }
+
+  function musicTick() {
+    if (!isPlayingMusic || !ctx) return;
+    const now = ctx.currentTime;
+
+    // Warm broadcast chord progressions (Hz)
+    const themeChords = [
+      [261.63, 329.63, 392.00, 493.88], // Cmaj7
+      [293.66, 349.23, 440.00, 523.25], // Dm7
+      [329.63, 392.00, 493.88, 587.33], // Em7
+      [392.00, 493.88, 587.33, 698.46]  // G7
+    ];
+    const loungeChords = [
+      [261.63, 329.63, 392.00, 493.88], // Cmaj7
+      [220.00, 261.63, 329.63, 392.00], // Am7
+      [174.61, 220.00, 261.63, 329.63], // Fmaj7
+      [196.00, 246.94, 293.66, 349.23]  // G7
+    ];
+    const thinkingChords = [
+      [220.00, 261.63, 329.63, 440.00], // Am
+      [233.08, 277.18, 349.23, 466.16], // Bbm tension
+      [246.94, 293.66, 369.99, 493.88], // Bm tension
+      [261.63, 329.63, 392.00, 523.25]  // C resolve
+    ];
+
+    const bar = Math.floor(step / 8) % 4;
+    const beat = step % 8;
+
+    if (mode === 'thinking') {
+      const chord = thinkingChords[bar];
+      playHat(masterMusic, now, beat % 2 === 0);
+      playNote(masterMusic, chord[0] / 2, 'triangle', now, 0.22, 0.16, 650);
+      if (beat % 2 === 0) {
+        chord.forEach(n => playNote(masterMusic, n, 'sine', now, 0.34, 0.055, 1500));
+      }
+      if (beat === 7) {
+        playNote(masterMusic, chord[2] * 2, 'sine', now, 0.16, 0.065, 2400);
+      }
+    } else if (mode === 'theme') {
+      const chord = themeChords[bar];
+      if (beat === 0 || beat === 3 || beat === 6) {
+        chord.forEach(n => {
+          playNote(masterMusic, n, 'triangle', now, 0.45, 0.06, 2200);
+          playNote(masterMusic, n * 1.002, 'sine', now, 0.45, 0.05, 1800);
+        });
+      }
+      playNote(masterMusic, chord[beat % 4] / 2, 'triangle', now, 0.24, 0.17, 700);
+      playHat(masterMusic, now, beat % 2 === 0);
+    } else {
+      const chord = loungeChords[bar];
+      if (beat === 0 || beat === 4) {
+        chord.forEach(n => {
+          playNote(masterMusic, n, 'sine', now, 1.25, 0.055, 1600);
+          playNote(masterMusic, n * 1.003, 'triangle', now, 1.25, 0.025, 1200);
+        });
+      }
+      if (beat % 2 === 0) {
+        const bassNote = chord[(beat / 2) % 4] / 2;
+        playNote(masterMusic, bassNote, 'triangle', now, 0.36, 0.18, 580);
+      }
+      if (beat % 2 === 1) {
+        playHat(masterMusic, now, beat === 3 || beat === 7);
+      }
+    }
+
+    step++;
+    const interval = mode === 'thinking' ? 235 : (mode === 'theme' ? 210 : 275);
+    timerId = setTimeout(musicTick, interval);
+  }
+
+  return {
+    startMusic() {
+      ensureCtx();
+      if (isPlayingMusic) return;
+      isPlayingMusic = true;
+      musicTick();
+    },
+    stopMusic() {
+      isPlayingMusic = false;
+      clearTimeout(timerId);
+    },
+    setMode(m) {
+      mode = m;
+      step = 0;
+    },
+    setMusicEnabled(on) {
+      musicOn = on;
+      ensureCtx();
+      masterMusic.gain.setTargetAtTime(musicOn ? musicVol : 0, ctx.currentTime, 0.06);
+    },
+    setMusicVolume(v) {
+      musicVol = parseFloat(v);
+      if (masterMusic && musicOn) {
+        masterMusic.gain.setTargetAtTime(musicVol, ctx.currentTime, 0.05);
+      }
+    },
+    setSfxEnabled(on) {
+      sfxOn = on;
+      ensureCtx();
+      masterSfx.gain.setTargetAtTime(sfxOn ? sfxVol : 0, ctx.currentTime, 0.05);
+    },
+    setSfxVolume(v) {
+      sfxVol = parseFloat(v);
+      if (masterSfx && sfxOn) {
+        masterSfx.gain.setTargetAtTime(sfxVol, ctx.currentTime, 0.05);
+      }
+    },
+    duck(isSpeaking) {
+      if (!masterMusic || !musicOn) return;
+      const target = isSpeaking ? musicVol * 0.24 : musicVol;
+      masterMusic.gain.setTargetAtTime(target, ctx.currentTime, 0.12);
+    },
+    sfxClueOpen() {
+      ensureCtx();
+      if (!sfxOn) return;
+      const now = ctx.currentTime;
+      [392.0, 523.25, 659.25].forEach((f, i) => {
+        playNote(masterSfx, f, 'triangle', now + i * 0.055, 0.28, 0.22, 2600);
+      });
+    },
+    sfxTimesUp() {
+      ensureCtx();
+      if (!sfxOn) return;
+      const now = ctx.currentTime;
+      [220, 185].forEach((f, i) => {
+        playNote(masterSfx, f, 'sawtooth', now + i * 0.16, 0.24, 0.18, 950);
+      });
+    },
+    sfxReveal() {
+      ensureCtx();
+      if (!sfxOn) return;
+      const now = ctx.currentTime;
+      // Rich Major-9th broadcast chord
+      [261.63, 329.63, 392.00, 493.88, 587.33].forEach((f, i) => {
+        playNote(masterSfx, f, 'triangle', now + i * 0.035, 0.65, 0.16, 2800);
+        playNote(masterSfx, f * 2, 'sine', now + i * 0.035, 0.55, 0.06, 3200);
+      });
+    },
+    sfxFanfare() {
+      ensureCtx();
+      if (!sfxOn) return;
+      const now = ctx.currentTime;
+      const notes = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99];
+      notes.forEach((f, i) => {
+        playNote(masterSfx, f, 'triangle', now + i * 0.08, 0.5, 0.2, 3000);
+      });
+    }
+  };
+})();
+
+/* ==========================================================================
+   3. SPEECH SYNTHESIS ENGINE (WITH COMPLETION BUFFER SO DOLLAR AMOUNTS NEVER CUT OFF)
+   ========================================================================== */
+const voiceEngine = (() => {
+  let enabled = true;
+  let selectedVoiceURI = '';
+  const selectEl = document.getElementById('voice-select');
+
+  function populateVoices() {
+    if (!('speechSynthesis' in window)) return;
+    const voices = speechSynthesis.getVoices().filter(v => v.lang.startsWith('en'));
+    selectEl.innerHTML = '';
+    voices.forEach(v => {
+      const opt = document.createElement('option');
+      opt.value = v.voiceURI;
+      opt.textContent = `${v.name.replace(/Microsoft |Google /g, '')} (${v.lang})`;
+      selectEl.appendChild(opt);
+    });
+    // Prefer natural / studio sounding English voices
+    const preferred = voices.find(v => /Natural|Aria|Guy|Jenny|Daniel|Samantha|Google US English/i.test(v.name)) || voices[0];
+    if (preferred) {
+      selectEl.value = preferred.voiceURI;
+      selectedVoiceURI = preferred.voiceURI;
+    }
+  }
+
+  if ('speechSynthesis' in window) {
+    populateVoices();
+    speechSynthesis.onvoiceschanged = populateVoices;
+  }
+
+  selectEl.addEventListener('change', () => {
+    selectedVoiceURI = selectEl.value;
+  });
+
+  function speak(text) {
+    return new Promise(resolve => {
+      if (!enabled || !('speechSynthesis' in window)) {
+        // Estimate reading time if voice is muted so auto-show pacing stays natural
+        const words = text.split(/\s+/).length;
+        setTimeout(resolve, Math.max(1200, words * 320));
+        return;
+      }
+
+      speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      const voices = speechSynthesis.getVoices();
+      const match = voices.find(v => v.voiceURI === selectedVoiceURI);
+      if (match) utter.voice = match;
+      utter.rate = 0.98;
+      utter.pitch = 1.0;
+
+      let finished = false;
+      const done = () => {
+        if (finished) return;
+        finished = true;
+        audioEngine.duck(false);
+        // Completion buffer ensures final syllables / dollar values are never clipped
+        setTimeout(resolve, 420);
+      };
+
+      utter.onstart = () => audioEngine.duck(true);
+      utter.onend = done;
+      utter.onerror = done;
+
+      // Safety fallback timeout in case browser speech engine stalls
+      const maxWait = Math.max(4000, text.length * 95 + 2200);
+      setTimeout(done, maxWait);
+
+      speechSynthesis.speak(utter);
+    });
+  }
+
+  return {
+    speak,
+    setEnabled(val) {
+      enabled = val;
+      if (!enabled && 'speechSynthesis' in window) {
+        speechSynthesis.cancel();
+        audioEngine.duck(false);
+      }
+    },
+    cancel() {
+      if ('speechSynthesis' in window) speechSynthesis.cancel();
+      audioEngine.duck(false);
+    }
+  };
+})();
+
+/* ==========================================================================
+   4. GAME STATE, BOARD RENDERING & AUTO-SHOW SEQUENCER
+   ========================================================================== */
+const boardEl = document.getElementById('board');
+const overlayEl = document.getElementById('overlay');
+const overlayMetaEl = document.getElementById('overlay-meta');
+const overlayClueEl = document.getElementById('overlay-clue');
+const overlayAnsBoxEl = document.getElementById('overlay-answer-box');
+const overlayAnsEl = document.getElementById('overlay-answer');
+const timerWrapEl = document.getElementById('timer-wrap');
+const timerFillEl = document.getElementById('timer-fill');
+const statusPillEl = document.getElementById('status-pill');
+const progressBadgeEl = document.getElementById('progress-badge');
+const splashEl = document.getElementById('splash');
+const splashTitleEl = document.getElementById('splash-title');
+const splashSubEl = document.getElementById('splash-sub');
+
+let answeredSet = new Set();
+let cellMap = {}; // "catIdx-rowIdx" -> DOM element
+let autoRunning = false;
+let isPaused = false;
+let stepSkipResolver = null;
+let showAbortController = null;
+
+function setStatus(txt) {
+  statusPillEl.textContent = txt;
+}
+
+function updateProgress() {
+  const rem = 30 - answeredSet.size;
+  progressBadgeEl.textContent = `Clues Remaining: ${rem} / 30`;
+}
+
+function buildBoard() {
+  boardEl.innerHTML = '';
+  cellMap = {};
+
+  // Header row (6 categories)
+  GAME_DATA.forEach((col, cIdx) => {
+    const catDiv = document.createElement('div');
+    catDiv.className = 'cell cat-cell';
+    catDiv.id = `cat-${cIdx}`;
+    catDiv.textContent = col.category;
+    boardEl.appendChild(catDiv);
+  });
+
+  // 5 Clue rows
+  for (let rIdx = 0; rIdx < 5; rIdx++) {
+    for (let cIdx = 0; cIdx < 6; cIdx++) {
+      const clueObj = GAME_DATA[cIdx].clues[rIdx];
+      const cell = document.createElement('div');
+      cell.className = 'cell clue-cell';
+      cell.textContent = `$${clueObj.value}`;
+      const key = `${cIdx}-${rIdx}`;
+      if (answeredSet.has(key)) cell.classList.add('answered');
+
+      cell.addEventListener('click', () => {
+        if (autoRunning) return;
+        playSingleClueManual(cIdx, rIdx);
+      });
+
+      cellMap[key] = cell;
+      boardEl.appendChild(cell);
+    }
+  }
+  updateProgress();
+}
+
+function sleepInterruptible(ms, signal) {
+  return new Promise(resolve => {
+    const start = performance.now();
+    let elapsed = 0;
+    let lastTick = start;
+
+    stepSkipResolver = () => {
+      stepSkipResolver = null;
+      resolve();
+    };
+
+    function check(now) {
+      if (signal && signal.aborted) {
+        stepSkipResolver = null;
+        return resolve();
+      }
+      if (!isPaused) {
+        elapsed += (now - lastTick);
+      }
+      lastTick = now;
+      if (elapsed >= ms) {
+        stepSkipResolver = null;
+        resolve();
+      } else {
+        requestAnimationFrame(check);
+      }
+    }
+    requestAnimationFrame(check);
+  });
+}
+
+function runThinkingTimer(seconds, signal) {
+  return new Promise(resolve => {
+    timerWrapEl.classList.add('active');
+    timerFillEl.style.width = '100%';
+    audioEngine.setMode('thinking');
+
+    const totalMs = seconds * 1000;
+    let elapsed = 0;
+    let last = performance.now();
+
+    stepSkipResolver = () => {
+      timerWrapEl.classList.remove('active');
+      stepSkipResolver = null;
+      resolve();
+    };
+
+    function frame(now) {
+      if (signal && signal.aborted) {
+        timerWrapEl.classList.remove('active');
+        stepSkipResolver = null;
+        return resolve();
+      }
+      if (!isPaused) {
+        elapsed += (now - last);
+        const pct = Math.max(0, 100 - (elapsed / totalMs) * 100);
+        timerFillEl.style.width = `${pct}%`;
+      }
+      last = now;
+
+      if (elapsed >= totalMs) {
+        timerWrapEl.classList.remove('active');
+        stepSkipResolver = null;
+        resolve();
+      } else {
+        requestAnimationFrame(frame);
+      }
+    }
+    requestAnimationFrame(frame);
+  });
+}
+
+async function waitWhilePaused(signal) {
+  while (isPaused && (!signal || !signal.aborted)) {
+    await new Promise(r => setTimeout(r, 100));
+  }
+}
+
+async function presentClue(cIdx, rIdx, signal) {
+  const catObj = GAME_DATA[cIdx];
+  const clueObj = catObj.clues[rIdx];
+  const key = `${cIdx}-${rIdx}`;
+  const cell = cellMap[key];
+
+  // Highlight tile on board
+  cell.classList.add('active-pick');
+  setStatus(`${catObj.category} — $${clueObj.value}`);
+  audioEngine.sfxClueOpen();
+
+  await voiceEngine.speak(`${catObj.category}, for ${clueObj.value} dollars.`);
+  if (signal && signal.aborted) return;
+  await waitWhilePaused(signal);
+
+  cell.classList.remove('active-pick');
+
+  // Show full-screen clue card
+  overlayMetaEl.textContent = `${catObj.category} — $${clueObj.value}`;
+  overlayClueEl.textContent = clueObj.clue;
+  overlayAnsEl.textContent = clueObj.answer;
+  overlayAnsBoxEl.classList.remove('revealed');
+  timerWrapEl.classList.remove('active');
+  overlayEl.classList.add('visible');
+
+  await sleepInterruptible(350, signal);
+  if (signal && signal.aborted) return;
+
+  // Read clue aloud
+  await voiceEngine.speak(clueObj.clue);
+  if (signal && signal.aborted) return;
+  await waitWhilePaused(signal);
+
+  // Thinking countdown
+  const thinkSec = parseInt(document.getElementById('think-sec').value, 10) || 10;
+  setStatus(`Thinking Time (${thinkSec}s)...`);
+  await runThinkingTimer(thinkSec, signal);
+  if (signal && signal.aborted) return;
+  await waitWhilePaused(signal);
+
+  // Time's up + Reveal Answer
+  audioEngine.setMode('lounge');
+  audioEngine.sfxTimesUp();
+  await sleepInterruptible(420, signal);
+  if (signal && signal.aborted) return;
+
+  audioEngine.sfxReveal();
+  overlayAnsBoxEl.classList.add('revealed');
+  setStatus(`Answer Revealed`);
+  await voiceEngine.speak(clueObj.answer);
+  if (signal && signal.aborted) return;
+  await waitWhilePaused(signal);
+
+  await sleepInterruptible(1100, signal);
+  if (signal && signal.aborted) return;
+
+  // Mark answered (keeps dollar value visible, turns dark) & close overlay
+  answeredSet.add(key);
+  cell.classList.add('answered');
+  updateProgress();
+  overlayEl.classList.remove('visible');
+}
+
+async function playSingleClueManual(cIdx, rIdx) {
+  audioEngine.startMusic();
+  const ac = new AbortController();
+  showAbortController = ac;
+  await presentClue(cIdx, rIdx, ac.signal);
+  setStatus('Manual Mode — Click any clue');
+}
+
+async function runFullAutoShow() {
+  if (autoRunning) return;
+  autoRunning = true;
+  isPaused = false;
+  document.getElementById('btn-pause').textContent = '⏸ Pause';
+
+  const ac = new AbortController();
+  showAbortController = ac;
+  const signal = ac.signal;
+
+  audioEngine.startMusic();
+  audioEngine.setMode('theme');
+
+  // 1. Opening Splash
+  splashTitleEl.textContent = "FUN FACTORY TRIVIA";
+  splashSubEl.textContent = "NFL Edition: Gridiron Legends & Lore";
+  splashEl.classList.add('visible');
+  audioEngine.sfxFanfare();
+  setStatus("Opening Show...");
+
+  await voiceEngine.speak("Welcome to Fun Factory Jeopardy Trivia: NFL Edition! Here are today's six gridiron categories.");
+  if (signal.aborted) return;
+  splashEl.classList.remove('visible');
+
+  // 2. Introduce Categories Left-to-Right
+  for (let c = 0; c < 6; c++) {
+    if (signal.aborted) return;
+    await waitWhilePaused(signal);
+    const catEl = document.getElementById(`cat-${c}`);
+    catEl.classList.add('highlight-cat');
+    setStatus(`Category ${c + 1}: ${GAME_DATA[c].category}`);
+    await voiceEngine.speak(GAME_DATA[c].category);
+    catEl.classList.remove('highlight-cat');
+  }
+
+  audioEngine.setMode('lounge');
+
+  // 3. Play All Remaining Clues (Row-by-Row $200 to $1000 across categories)
+  for (let r = 0; r < 5; r++) {
+    for (let c = 0; c < 6; c++) {
+      if (signal.aborted) return;
+      const key = `${c}-${r}`;
+      if (answeredSet.has(key)) continue;
+      await waitWhilePaused(signal);
+      await presentClue(c, r, signal);
+      await sleepInterruptible(650, signal);
+    }
+  }
+
+  if (signal.aborted) return;
+
+  // 4. Finale Splash
+  audioEngine.setMode('theme');
+  audioEngine.sfxFanfare();
+  splashTitleEl.textContent = "THANKS FOR PLAYING!";
+  splashSubEl.textContent = "Subscribe to Fun Factory Trivia for More Rounds!";
+  splashEl.classList.add('visible');
+  setStatus("Show Complete!");
+  await voiceEngine.speak("That wraps up all thirty clues in our NFL Jeopardy round! Thanks for playing Fun Factory Trivia!");
+
+  autoRunning = false;
+}
+
+/* ==========================================================================
+   5. TOP BAR CONTROLS & AUTO-HIDE ON MOUSE IDLE
+   ========================================================================== */
+document.getElementById('btn-start').addEventListener('click', () => {
+  if (autoRunning) return;
+  runFullAutoShow();
+});
+
+document.getElementById('btn-pause').addEventListener('click', (e) => {
+  isPaused = !isPaused;
+  e.target.textContent = isPaused ? '▶ Resume' : '⏸ Pause';
+  if (isPaused) {
+    if ('speechSynthesis' in window) speechSynthesis.pause();
+    setStatus('Paused');
+  } else {
+    if ('speechSynthesis' in window) speechSynthesis.resume();
+    setStatus('Playing...');
+  }
+});
+
+document.getElementById('btn-next').addEventListener('click', () => {
+  voiceEngine.cancel();
+  if (stepSkipResolver) stepSkipResolver();
+});
+
+document.getElementById('btn-reset').addEventListener('click', () => {
+  if (showAbortController) showAbortController.abort();
+  autoRunning = false;
+  isPaused = false;
+  document.getElementById('btn-pause').textContent = '⏸ Pause';
+  voiceEngine.cancel();
+  audioEngine.stopMusic();
+  overlayEl.classList.remove('visible');
+  splashEl.classList.remove('visible');
+  timerWrapEl.classList.remove('active');
+  answeredSet.clear();
+  buildBoard();
+  setStatus('Reset — Ready (30 Clues)');
+});
+
+let voiceOn = true;
+document.getElementById('btn-voice').addEventListener('click', (e) => {
+  voiceOn = !voiceOn;
+  voiceEngine.setEnabled(voiceOn);
+  e.target.textContent = voiceOn ? '🔊 Voice: ON' : '🔇 Voice: OFF';
+});
+
+let sfxOn = true;
+document.getElementById('btn-sfx').addEventListener('click', (e) => {
+  sfxOn = !sfxOn;
+  audioEngine.setSfxEnabled(sfxOn);
+  e.target.textContent = sfxOn ? '🔔 SFX: ON' : '🔕 SFX: OFF';
+});
+document.getElementById('sfx-vol').addEventListener('input', (e) => {
+  audioEngine.setSfxVolume(e.target.value);
+});
+
+let musicOn = true;
+document.getElementById('btn-music').addEventListener('click', (e) => {
+  musicOn = !musicOn;
+  audioEngine.setMusicEnabled(musicOn);
+  e.target.textContent = musicOn ? '🎵 Music: ON' : '🎵 Music: OFF';
+});
+document.getElementById('music-vol').addEventListener('input', (e) => {
+  audioEngine.setMusicVolume(e.target.value);
+});
+
+// Auto-hide top bar after 3.2s of mouse inactivity
+const topBar = document.getElementById('top-bar');
+let hideBarTimer = null;
+function showTopBarTemporarily() {
+  topBar.classList.remove('hidden-bar');
+  clearTimeout(hideBarTimer);
+  hideBarTimer = setTimeout(() => {
+    if (autoRunning && !isPaused) {
+      topBar.classList.add('hidden-bar');
+    }
+  }, 3200);
+}
+window.addEventListener('mousemove', showTopBarTemporarily);
+window.addEventListener('mousedown', showTopBarTemporarily);
+
+// Initialize board on load
+buildBoard();
+</script>
+</body>
+</html>
